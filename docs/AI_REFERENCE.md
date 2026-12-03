@@ -85,7 +85,7 @@ npm run preview  # Preview production build
 ### Known Constraints
 
 - Offline-first; no Firebase or external API
-- Admin password is hardcoded (`admin30`) — demo/dev only
+- Admin password is set by the owner on first run (PBKDF2-hashed, stored in IndexedDB); change it in Settings.
 - Shift stored in `localStorage` (`v30_pos_shift`), not IndexedDB
 - PWA service worker registered in production only (`main.tsx`)
 - Start-of-day requires opening cash before POS operations (mandatory shift modal)

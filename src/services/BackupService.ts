@@ -97,8 +97,10 @@ export class BackupService {
       throw new Error('Invalid backup file structure');
     }
 
-    // Clear existing tables
+    // Clear existing tables (admin password record is device-local and kept)
+    const authRec = await IndexedDBManager.get<any>('settings', 'admin_auth');
     await IndexedDBManager.clear('settings');
+    if (authRec) await IndexedDBManager.put('settings', authRec, 'admin_auth');
     await IndexedDBManager.clear('rooms');
     await IndexedDBManager.clear('sessions');
     await IndexedDBManager.clear('inventory');

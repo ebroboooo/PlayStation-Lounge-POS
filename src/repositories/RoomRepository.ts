@@ -3,7 +3,8 @@ import { IndexedDBManager } from '../db/db';
 
 export class RoomRepository {
   public static async getAll(): Promise<Room[]> {
-    return IndexedDBManager.getAll<Room>('rooms');
+    const all = await IndexedDBManager.getAll<Room>('rooms');
+    return all.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
   }
 
   public static async getById(id: string): Promise<Room | null> {

@@ -17,10 +17,10 @@ export const RoomsView: React.FC = () => {
   const { 
     rooms, inventory, activeSessions, currentShift,
     startSession, pauseSession, resumeSession, addMinutes, 
-    addSessionItem, removeSessionItem, updateRoomConfig 
+    addSessionItem, removeSessionItem, updateRoomConfig, addRoom, deleteRoom 
   } = usePOS();
   const { t, language } = useTranslation();
-  const { role, canChangePricing } = useRole();
+  const { role, canChangePricing, canChangeSettings } = useRole();
 
   // Unified dynamic clock for synchronized timer renders
   const [now, setNow] = useState(Date.now());
@@ -39,6 +39,29 @@ export const RoomsView: React.FC = () => {
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [addItemRoomId, setAddItemRoomId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isNewRoom, setIsNewRoom] = useState(false);
+  const [roomError, setRoomError] = useState('');
+
+  const openAddRoom = () => {
+    const last = rooms[rooms.length - 1];
+    setRoomError('');
+    setIsNewRoom(true);
+    setEditingRoom({
+      id: `room-${Date.now()}`,
+      name: `${language === 'ar' ? 'غرفة' : 'Room'} ${rooms.length + 1}`,
+      category: last?.category || 'PS5',
+      hourlyRate: last?.hourlyRate ?? 10,
+      icon: last?.icon || 'Gamepad',
+      status: 'Available',
+      color: last?.color || '#22c55e'
+    });
+  };
+
+  const closeRoomPanel = () => {
+    setEditingRoom(null);
+    setIsNewRoom(false);
+    setRoomError('');
+  };
 
   // Quick add favorites resolver
   const favoriteItems = inventory
@@ -112,6 +135,19 @@ export const RoomsView: React.FC = () => {
                 ? 'الرجاء فتح وردية جديدة من شريط التنقل العلوي قبل بدء جلسات اللعب!' 
                 : 'Please open a new shift from the top bar before initiating gameplay sessions!'}
             </div>
+          </div>
+        )}
+
+        {canChangeSettings && (
+          <div className="mb-4 flex justify-end">
+            <button
+              onClick={openAddRoom}
+              data-testid="add-room"
+              className="flex items-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 text-xs font-bold cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{t('addRoom')}</span>
+            </button>
           </div>
         )}
 
@@ -459,8 +495,8 @@ export const RoomsView: React.FC = () => {
         <div className="fixed inset-y-0 right-0 z-50 w-96 bg-zinc-950 border-l border-zinc-800 shadow-2xl p-6 flex flex-col justify-between animate-in slide-in-from-right duration-250">
           <div className="space-y-6">
             <div className="flex justify-between items-center pb-3 border-b border-zinc-900">
-              <h3 className="text-md font-bold text-white">{t('renameRoom')}: {editingRoom.name}</h3>
-              <button onClick={() => setEditingRoom(null)} className="text-zinc-500 hover:text-white cursor-pointer">
+              <h3 className="text-md font-bold text-white">{isNewRoom ? t('addRoom') : `${t('renameRoom')}: ${editingRoom.name}`}</h3>
+              <button onClick={closeRoomPanel} className="text-zinc-500 hover:text-white cursor-pointer">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -545,6 +581,7 @@ export const RoomsView: React.FC = () => {
               </div>
 
               {/* Lock into Maintenance */}
+              {!isNewRoom && (<>
               <div className="pt-4 border-t border-zinc-900 flex justify-between items-center">
                 <div>
                   <h4 className="text-xs font-bold text-white">{t('lockMaintenance')}</h4>
@@ -560,20 +597,48 @@ export const RoomsView: React.FC = () => {
                   className="h-4 w-4 text-purple-600 rounded bg-zinc-900 border-zinc-800"
                 />
               </div>
+              {canChangeSettings && (
+                <div className="pt-4 border-t border-zinc-900">
+                  <button
+                    type="button"
+                    data-testid="delete-room"
+                    onClick={async () => {
+                      if (activeSessions[editingRoom.id] || editingRoom.status === 'Active' || editingRoom.status === 'Paused') {
+                        setRoomError(t('roomHasActiveSession'));
+                        return;
+                      }
+                      if (!window.confirm(t('confirmDeleteRoom'))) return;
+                      try {
+                        await deleteRoom(editingRoom.id);
+                        closeRoomPanel();
+                      } catch {
+                        setRoomError(t('roomHasActiveSession'));
+                      }
+                    }}
+                    className="w-full rounded-lg border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 py-2 text-xs font-bold cursor-pointer"
+                  >
+                    {t('deleteRoom')}
+                  </button>
+                </div>
+              )}
+              </>)}
+              {roomError && <p className="text-xs text-red-500 font-semibold">{roomError}</p>}
             </div>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-zinc-900 pt-4">
             <button
-              onClick={() => setEditingRoom(null)}
+              onClick={closeRoomPanel}
               className="rounded-lg px-4 py-2 text-xs font-semibold text-zinc-400 hover:bg-zinc-900 cursor-pointer"
             >
               {t('cancel')}
             </button>
             <button
               onClick={async () => {
-                await updateRoomConfig(editingRoom);
-                setEditingRoom(null);
+                if (!editingRoom.name.trim()) return;
+                if (isNewRoom) await addRoom(editingRoom);
+                else await updateRoomConfig(editingRoom);
+                closeRoomPanel();
               }}
               className="rounded-lg bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 text-xs font-bold cursor-pointer"
             >

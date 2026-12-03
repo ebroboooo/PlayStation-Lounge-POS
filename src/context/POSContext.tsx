@@ -52,6 +52,8 @@ interface POSContextType {
   
   // Configuration
   updateRoomConfig: (room: Room) => Promise<void>;
+  addRoom: (room: Room) => Promise<void>;
+  deleteRoom: (roomId: string) => Promise<void>;
   bulkApplyRate: (rate: number) => Promise<void>;
   saveSettings: (settings: SystemSettings) => Promise<void>;
   
@@ -355,6 +357,25 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await refreshLogs();
   };
 
+  const addRoom = async (room: Room) => {
+    await RoomRepository.save(room);
+    await refreshRooms();
+    await AuditLogRepository.log(role, 'Edit Pricing', `Added room ${room.name} (${room.category}). Rate: $${room.hourlyRate}/hr.`);
+    await refreshLogs();
+  };
+
+  const deleteRoom = async (roomId: string) => {
+    const room = rooms.find(r => r.id === roomId);
+    if (!room) return;
+    if (activeSessions[roomId] || room.status === 'Active' || room.status === 'Paused') {
+      throw new Error('ROOM_HAS_ACTIVE_SESSION');
+    }
+    await RoomRepository.delete(roomId);
+    await refreshRooms();
+    await AuditLogRepository.log(role, 'Edit Pricing', `Deleted room ${room.name}.`);
+    await refreshLogs();
+  };
+
   const bulkApplyRate = async (rate: number) => {
     const updatedRooms = rooms.map(r => ({ ...r, hourlyRate: rate }));
     for (const r of updatedRooms) {
@@ -467,6 +488,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateSessionDiscounts,
         checkoutSession,
         updateRoomConfig,
+        addRoom,
+        deleteRoom,
         bulkApplyRate,
         saveSettings,
         saveInventoryItem,

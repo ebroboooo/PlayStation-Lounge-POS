@@ -4,6 +4,7 @@ import { useTranslation } from '../context/TranslationContext';
 import { useRole, EmployeeRole } from '../context/RoleContext';
 import { Clock, Globe, Shield, RefreshCw, LogOut, Key } from 'lucide-react';
 import { ShiftModal } from './ShiftModal';
+import { AuthService } from '../services/AuthService';
 
 export const Header: React.FC = () => {
   const { currentShift, settings, loading } = usePOS();
@@ -15,6 +16,8 @@ export const Header: React.FC = () => {
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
   const [roleToSwitch, setRoleToSwitch] = useState<EmployeeRole | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [isFirstRun, setIsFirstRun] = useState(false);
+  const [confirmPw, setConfirmPw] = useState('');
 
   // Start-of-day: auto-open shift modal when no shift is active after load
   useEffect(() => {
@@ -40,9 +43,11 @@ export const Header: React.FC = () => {
     return () => clearInterval(interval);
   }, [language]);
 
-  const handleRoleClick = (newRole: EmployeeRole) => {
+  const handleRoleClick = async (newRole: EmployeeRole) => {
     if (newRole === role) return;
     if (newRole === 'admin') {
+      setIsFirstRun(!(await AuthService.isSetUp()));
+      setConfirmPw('');
       setShowPasswordPrompt(true);
       setRoleToSwitch('admin');
       setRolePassword('');
@@ -52,9 +57,24 @@ export const Header: React.FC = () => {
     }
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (rolePassword === 'admin30') {
+    if (isFirstRun) {
+      if (rolePassword.length < 6) {
+        setErrorMsg(language === 'ar' ? 'كلمة المرور لازم 6 حروف على الأقل' : 'Password must be at least 6 characters');
+        return;
+      }
+      if (rolePassword !== confirmPw) {
+        setErrorMsg(language === 'ar' ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match');
+        return;
+      }
+      await AuthService.setPassword(rolePassword);
+      setRole('admin');
+      setShowPasswordPrompt(false);
+      setRoleToSwitch(null);
+      return;
+    }
+    if (await AuthService.verify(rolePassword)) {
       setRole('admin');
       setShowPasswordPrompt(false);
       setRoleToSwitch(null);
@@ -177,10 +197,14 @@ export const Header: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-md font-bold text-white">
-                  {language === 'ar' ? 'التحقق من هوية المدير' : 'Admin Credentials'}
+                  {isFirstRun
+                    ? (language === 'ar' ? 'إنشاء كلمة مرور المدير' : 'Set Admin Password')
+                    : (language === 'ar' ? 'التحقق من هوية المدير' : 'Admin Credentials')}
                 </h3>
                 <p className="text-sm font-bold text-amber-500 mt-1">
-                  {language === 'ar' ? 'كلمة المرور الافتراضية: admin30' : 'Default Password: admin30'}
+                  {isFirstRun
+                    ? (language === 'ar' ? 'أول تشغيل: اختر كلمة مرور خاصة بك' : 'First run: choose your own password')
+                    : ''}
                 </p>
               </div>
             </div>
@@ -195,6 +219,16 @@ export const Header: React.FC = () => {
                 className="w-full rounded-lg bg-zinc-950 px-4 py-2 text-center text-lg tracking-widest text-white border border-zinc-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 autoFocus
               />
+              {isFirstRun && (
+                <input
+                  type="password"
+                  required
+                  value={confirmPw}
+                  onChange={(e) => setConfirmPw(e.target.value)}
+                  placeholder={language === 'ar' ? 'أعد كتابة كلمة المرور' : 'Confirm password'}
+                  className="mt-2 w-full rounded-lg bg-zinc-950 px-4 py-2 text-center text-lg tracking-widest text-white border border-zinc-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              )}
               {errorMsg && <p className="mt-2 text-xs text-red-500">{errorMsg}</p>}
             </div>
 

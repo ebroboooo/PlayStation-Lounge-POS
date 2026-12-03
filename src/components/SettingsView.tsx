@@ -3,6 +3,7 @@ import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { useRole } from '../context/RoleContext';
 import { SystemSettings } from '../types';
+import { AuthService } from '../services/AuthService';
 import { 
   Save, Database, Landmark, Palette, RefreshCw, 
   Trash2, Upload, Download, Sparkles, Check, 
@@ -35,6 +36,23 @@ export const SettingsView: React.FC = () => {
   const [bulkSuccessMsg, setBulkSuccessMsg] = useState('');
   const [backupSuccessMsg, setBackupSuccessMsg] = useState('');
 
+  // Change password state
+  const [oldPw, setOldPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [newPw2, setNewPw2] = useState('');
+  const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ar = language === 'ar';
+    if (newPw.length < 6) return setPwMsg({ ok: false, text: ar ? 'كلمة المرور لازم 6 حروف على الأقل' : 'Password must be at least 6 characters' });
+    if (newPw !== newPw2) return setPwMsg({ ok: false, text: ar ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match' });
+    const ok = await AuthService.changePassword(oldPw, newPw);
+    if (!ok) return setPwMsg({ ok: false, text: ar ? 'كلمة المرور الحالية خاطئة' : 'Current password is wrong' });
+    setOldPw(''); setNewPw(''); setNewPw2('');
+    setPwMsg({ ok: true, text: ar ? 'تم تغيير كلمة المرور' : 'Password changed' });
+  };
+
   // File import reference
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -64,6 +82,13 @@ export const SettingsView: React.FC = () => {
     await createManualBackup();
     setBackupSuccessMsg(t('backupSuccess'));
     setTimeout(() => setBackupSuccessMsg(''), 3000);
+  };
+
+  const exportNow = async () => {
+    await createManualBackup();
+    const { BackupService } = await import('../services/BackupService');
+    const all = await BackupService.getAllBackups();
+    if (all[0]) triggerExportBackupFile(all[0].data, all[0].id);
   };
 
   const triggerExportBackupFile = (backupDataStr: string, id: string) => {
@@ -247,6 +272,14 @@ export const SettingsView: React.FC = () => {
 
         {/* Right: Database Backup Recovery Utilities */}
         <div className="space-y-6">
+          <form onSubmit={handleChangePassword} className="glass-panel rounded-2xl border border-zinc-800 p-5 space-y-3">
+            <h3 className="text-sm font-bold text-white">{language === 'ar' ? 'تغيير كلمة مرور المدير' : 'Change Admin Password'}</h3>
+            <input type="password" required value={oldPw} onChange={(e) => setOldPw(e.target.value)} placeholder={language === 'ar' ? 'كلمة المرور الحالية' : 'Current password'} className="w-full rounded-lg bg-zinc-950 px-3.5 py-2 text-xs text-white border border-zinc-800 focus:outline-none" />
+            <input type="password" required value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder={language === 'ar' ? 'كلمة المرور الجديدة' : 'New password'} className="w-full rounded-lg bg-zinc-950 px-3.5 py-2 text-xs text-white border border-zinc-800 focus:outline-none" />
+            <input type="password" required value={newPw2} onChange={(e) => setNewPw2(e.target.value)} placeholder={language === 'ar' ? 'أعد كتابة الجديدة' : 'Confirm new password'} className="w-full rounded-lg bg-zinc-950 px-3.5 py-2 text-xs text-white border border-zinc-800 focus:outline-none" />
+            {pwMsg && <p className={`text-xs font-semibold ${pwMsg.ok ? 'text-emerald-400' : 'text-red-500'}`}>{pwMsg.text}</p>}
+            <button type="submit" className="w-full rounded-xl bg-amber-600 hover:bg-amber-500 text-white py-2.5 text-xs font-bold cursor-pointer">{language === 'ar' ? 'حفظ' : 'Save'}</button>
+          </form>
           <div className="glass-panel rounded-2xl border border-zinc-800 p-5 space-y-4">
             <div className="flex items-center gap-3 border-b border-zinc-900 pb-3">
               <div className="rounded-lg bg-purple-500/10 p-2 text-purple-400">
@@ -265,7 +298,16 @@ export const SettingsView: React.FC = () => {
                 <span>{t('manualBackup')}</span>
               </button>
 
-              {/* Secret File Importer */}
+              <button
+                onClick={exportNow}
+                data-testid="export-now"
+                className="w-full rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-2.5 text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                <span>{language === 'ar' ? 'تصدير نسخة احتياطية (ملف JSON)' : 'Export backup file (JSON)'}</span>
+              </button>
+
+              {/* File Importer */}
               <input
                 type="file"
                 ref={fileInputRef}

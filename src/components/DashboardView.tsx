@@ -2,11 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { ReportService, DashboardStats, StatisticsReport } from '../services/ReportService';
-import { Wallet, Gamepad2, TrendingUp, Clock, Download, Printer } from 'lucide-react';
+import { Wallet, Gamepad2, TrendingUp, Clock, Download, Printer, Database, NotebookPen } from 'lucide-react';
+import { BackupService } from '../services/BackupService';
+import { ZReportModal } from './ZReportModal';
+import { useRole } from '../context/RoleContext';
 import { money } from '../utils/money';
 
 export const DashboardView: React.FC = () => {
   const { receipts, rooms } = usePOS();
+  const { role } = useRole();
   const { t, language } = useTranslation();
 
   const [dashboardStats, setDashboardStats] = useState<DashboardStats>({
@@ -23,7 +27,14 @@ export const DashboardView: React.FC = () => {
     topRevenueRooms: []
   });
 
-  const [paymentBreakdown, setPaymentBreakdown] = useState({ cash: 0, card: 0, wallet: 0 });
+  const [paymentBreakdown, setPaymentBreakdown] = useState({ cash: 0, card: 0, wallet: 0, tab: 0 });
+  const [lastBackupAt, setLastBackupAt] = useState<number | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [showZReport, setShowZReport] = useState(false);
+
+  useEffect(() => {
+    BackupService.getLastBackupAt().then(setLastBackupAt).catch(() => setLastBackupAt(null));
+  }, []);
 
   useEffect(() => {
     const loadStats = async () => {
@@ -34,13 +45,14 @@ export const DashboardView: React.FC = () => {
       setStatsReport(dbStats);
 
       // Re-calculate payment breakdown for all receipts
-      let cash = 0, card = 0, wallet = 0;
+      let cash = 0, card = 0, wallet = 0, tab = 0;
       for (const r of receipts) {
         if (r.paymentMethod === 'cash') cash += r.total;
         else if (r.paymentMethod === 'card') card += r.total;
         else if (r.paymentMethod === 'wallet') wallet += r.total;
+        else if (r.paymentMethod === 'tab') tab += r.total;
       }
-      setPaymentBreakdown({ cash, card, wallet });
+      setPaymentBreakdown({ cash, card, wallet, tab });
     };
     loadStats();
   }, [receipts, rooms]);
@@ -71,13 +83,13 @@ export const DashboardView: React.FC = () => {
   };
 
   // SVG Chart Computations
-  const totalPayment = paymentBreakdown.cash + paymentBreakdown.card + paymentBreakdown.wallet;
+  const totalPayment = paymentBreakdown.cash + paymentBreakdown.card + paymentBreakdown.wallet + paymentBreakdown.tab;
   
   // Dynamic Pie segments (Cash, Card, Wallet)
   const getPiePaths = () => {
     if (totalPayment === 0) return [];
-    const values = [paymentBreakdown.cash, paymentBreakdown.card, paymentBreakdown.wallet];
-    const colors = ['#a855f7', '#3b82f6', '#10b981']; // Purple, Blue, Green
+    const values = [paymentBreakdown.cash, paymentBreakdown.card, paymentBreakdown.wallet, paymentBreakdown.tab];
+    const colors = ['#a855f7', '#3b82f6', '#10b981', '#f59e0b']; // Purple, Blue, Green, Amber
     
     let accumulatedAngle = 0;
     return values.map((val, idx) => {
@@ -98,11 +110,31 @@ export const DashboardView: React.FC = () => {
       const largeArc = angle > 180 ? 1 : 0;
       
       const pathData = `M 100 100 L ${x1} ${y1} A 80 80 0 ${largeArc} 1 ${x2} ${y2} Z`;
-      return { pathData, color: colors[idx], val, label: ['Cash', 'Card', 'Wallet'][idx] };
+      return { pathData, color: colors[idx], val, label: ['Cash', 'Card', 'Wallet', 'Tab'][idx] };
     });
   };
 
   const slices = getPiePaths();
+
+  const backupDays = lastBackupAt ? Math.floor((Date.now() - lastBackupAt) / 86400000) : null;
+  const needsBackup = lastBackupAt === null || (backupDays !== null && backupDays >= 7);
+  const backupLine = lastBackupAt
+    ? language === 'ar'
+      ? `آخر نسخة محفوظة على الجهاز كانت من ${backupDays === 0 ? 'النهاردة' : `${backupDays} يوم`}`
+      : `Last backup file saved ${backupDays === 0 ? 'today' : `${backupDays} days ago`}`
+    : language === 'ar'
+      ? 'مفيش نسخة احتياطية محفوظة على فلاشة لسه'
+      : 'No backup file saved yet';
+
+  const handleBackupNow = async () => {
+    setBackupBusy(true);
+    try {
+      await BackupService.exportToFile(role);
+      setLastBackupAt(await BackupService.getLastBackupAt());
+    } finally {
+      setBackupBusy(false);
+    }
+  };
 
   return (
     <div className="p-6 space-y-6 h-full overflow-y-auto print:bg-white print:text-black">
@@ -131,6 +163,13 @@ export const DashboardView: React.FC = () => {
             <span>JSON</span>
           </button>
           <button
+            onClick={() => setShowZReport(true)}
+            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer"
+          >
+            <NotebookPen className="h-4 w-4" />
+            <span>{t('zReport')}</span>
+          </button>
+          <button
             onClick={handlePrintDashboard}
             className="flex items-center gap-1.5 rounded-lg bg-purple-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-purple-500 transition-colors cursor-pointer"
           >
@@ -139,6 +178,32 @@ export const DashboardView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {needsBackup && (
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <span className="rounded-lg bg-amber-500/15 p-2 text-amber-400">
+              <Database className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-white">
+                {language === 'ar' ? 'خد نسخة احتياطية النهاردة' : 'Take a backup today'}
+              </p>
+              <p className="text-xs text-amber-200/80">{backupLine}</p>
+            </div>
+          </div>
+          <button
+            onClick={handleBackupNow}
+            disabled={backupBusy}
+            className="flex cursor-pointer items-center gap-2 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-amber-500 disabled:opacity-50"
+          >
+            <Database className="h-4 w-4" />
+            {backupBusy ? (language === 'ar' ? 'جاري الحفظ...' : 'Saving...') : language === 'ar' ? 'نزّل نسخة على فلاشة' : 'Save a backup file'}
+          </button>
+        </div>
+      )}
+
+      {showZReport && <ZReportModal onClose={() => setShowZReport(false)} />}
 
       {/* Main KPI Panel */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

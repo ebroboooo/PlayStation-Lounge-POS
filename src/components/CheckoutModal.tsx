@@ -36,6 +36,10 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
   const [roomCharges, setRoomCharges] = useState(0);
   const [itemCharges, setItemCharges] = useState(0);
   const [discountAmount, setDiscountAmount] = useState(0);
+  // Cashier discount cap enforcement (server-side equivalent is the same rule)
+  const [appliedVal, setAppliedVal] = useState(0);
+  const [capFixed, setCapFixed] = useState(Number.POSITIVE_INFINITY);
+  const [capPct, setCapPct] = useState(100);
   const [grandTotal, setGrandTotal] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
   
@@ -48,10 +52,21 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
   useEffect(() => {
     if (!session) return;
 
+    // Cashier cap: clamp both the money cap and the percent cap before anything is shown
+    const base = SessionService.calculateCharges({ ...session, discountValue: 0, discountType: 'fixed' as DiscountType });
+    const subtotal = base.roomCharges + base.itemCharges;
+    const pctCap = SessionService.CASHIER_MAX_DISCOUNT_PERCENT;
+    const fixedCap = role === 'admin' ? Number.POSITIVE_INFINITY : subtotal * (pctCap / 100);
+    const percentCap = role === 'admin' ? 100 : pctCap;
+    const maxVal = discountType === 'percentage' ? percentCap : Math.min(subtotal, fixedCap);
+    const clampedVal = Math.max(0, Math.min(discountVal, maxVal));
+    setCapFixed(fixedCap);
+    setCapPct(percentCap);
+    setAppliedVal(clampedVal);
     // Inject local discount overrides temporarily
     const tempSession = {
       ...session,
-      discountValue: discountVal,
+      discountValue: clampedVal,
       discountType
     };
     const charges = SessionService.calculateCharges(tempSession);
@@ -63,6 +78,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
   }, [session, discountVal, discountType]);
 
   const overCap = role !== 'admin' && discountAmount > (roomCharges + itemCharges) * (SessionService.CASHIER_MAX_DISCOUNT_PERCENT / 100) + 0.01;
+  const cappedOut = role !== 'admin' && discountVal > appliedVal + 0.001;
 
   // Auto-print when Print & Checkout was selected
   useEffect(() => {
@@ -88,7 +104,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
     }
     setIsProcessing(true);
     try {
-      const receipt = await checkoutSession(room.id, discountVal, discountType, paymentMethod, notes, customerId || undefined);
+      const receipt = await checkoutSession(room.id, appliedVal, discountType, paymentMethod, notes, customerId || undefined);
       if (shouldPrint) {
         setPendingPrint(true);
         setFinalizedReceipt(receipt);
@@ -223,12 +239,23 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
                 {/* Discount input */}
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-zinc-400">{t('discount')}</label>
+                  {role !== 'admin' && (
+                    <p className="mb-1.5 text-[11px] font-semibold text-amber-500">
+                      {language === 'ar'
+                        ? `الكاشير: أقصى خصم ${SessionService.CASHIER_MAX_DISCOUNT_PERCENT}% من إجمالي الفاتورة`
+                        : `Cashier cap: max ${SessionService.CASHIER_MAX_DISCOUNT_PERCENT}% of the bill`}
+                    </p>
+                  )}
                   <div className="flex rounded-lg overflow-hidden border border-zinc-800 bg-zinc-950 p-1">
                     <input
                       type="number"
                       min="0"
                       value={discountVal || ''}
-                      onChange={(e) => setDiscountVal(Math.max(0, parseFloat(e.target.value) || 0))}
+                      onChange={(e) => {
+                        const raw = Math.max(0, parseFloat(e.target.value) || 0);
+                        const maxVal = discountType === 'percentage' ? capPct : capFixed;
+                        setDiscountVal(Number.isFinite(maxVal) ? Math.min(raw, maxVal) : raw);
+                      }}
                       className="w-full bg-transparent px-3 py-1 text-sm font-bold text-white focus:outline-none font-mono"
                       placeholder="0.00"
                     />

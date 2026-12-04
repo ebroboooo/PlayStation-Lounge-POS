@@ -26,6 +26,7 @@ const translations: TranslationDictionary = {
   roleAdmin: { en: 'Admin', ar: 'مدير النظام' },
   roleCashier: { en: 'Cashier', ar: 'الكاشير' },
   switchRole: { en: 'Switch Role', ar: 'تغيير الصلاحية' },
+  currentRole: { en: 'Signed in as', ar: 'الدخول باسم' },
   permissionError: { en: 'Permission Denied: Admin access required', ar: 'تم رفض الإذن: مطلوب صلاحيات مدير النظام' },
 
   // Dashboard / General Statistics
@@ -194,17 +195,16 @@ interface TranslationContextType {
 const TranslationContext = createContext<TranslationContextType | undefined>(undefined);
 
 export const TranslationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>('en');
+  const [language, setLanguageState] = useState<Language>('ar');
 
   // Load language from settings repository
   useEffect(() => {
     const loadLang = async () => {
       try {
         const settings = await SettingRepository.getSettings();
-        if (settings && settings.language) {
-          setMoneyLang(settings.language);
-          setLanguageState(settings.language);
-        }
+        const lang = (settings && settings.language) || 'ar';
+        setMoneyLang(lang);
+        setLanguageState(lang);
       } catch (err) {
         console.error('Failed to load settings language', err);
       }

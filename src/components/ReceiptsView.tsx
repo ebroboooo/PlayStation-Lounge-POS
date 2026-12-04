@@ -8,6 +8,9 @@ import { money } from '../utils/money';
 export const ReceiptsView: React.FC = () => {
   const { receipts, settings } = usePOS();
   const { t, language } = useTranslation();
+  const dateLocale = language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US';
+  const fmtDate = (ts: number | string) => new Date(ts).toLocaleDateString(dateLocale);
+  const fmtDateTime = (ts: number | string) => new Date(ts).toLocaleString(dateLocale);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedReceipt, setSelectedReceipt] = useState<Receipt | null>(null);
@@ -15,7 +18,7 @@ export const ReceiptsView: React.FC = () => {
   // Search filter
   const filteredReceipts = receipts.filter(rcpt => {
     const query = searchQuery.toLowerCase();
-    const dateStr = new Date(rcpt.timestamp).toLocaleDateString();
+    const dateStr = fmtDate(rcpt.timestamp);
     
     return (
       rcpt.receiptNumber.toLowerCase().includes(query) ||
@@ -48,7 +51,7 @@ export const ReceiptsView: React.FC = () => {
       <div className="flex-1 space-y-4">
         <div>
           <h2 className="text-xl font-extrabold text-white leading-tight">{t('receipts')}</h2>
-          <p className="text-xs text-zinc-400">Search and reprint historical customer invoices.</p>
+          <p className="text-xs text-zinc-400">{language === 'ar' ? 'دوّر على أي فاتورة قديمة واطبعها تاني.' : 'Search and reprint historical customer invoices.'}</p>
         </div>
 
         {/* Search Input */}
@@ -91,7 +94,7 @@ export const ReceiptsView: React.FC = () => {
                       )}
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
-                        <span>{new Date(rcpt.timestamp).toLocaleDateString()}</span>
+                        <span>{fmtDate(rcpt.timestamp)}</span>
                       </span>
                     </div>
                   </div>
@@ -130,7 +133,7 @@ export const ReceiptsView: React.FC = () => {
             <div className="rounded-xl bg-zinc-950 p-4 border border-zinc-900 text-xs font-mono text-zinc-300 space-y-4">
               <div className="text-center border-b border-zinc-900 pb-2">
                 <h4 className="text-white font-bold">{settings.businessName}</h4>
-                <p className="text-xs text-zinc-500 mt-0.5">{new Date(selectedReceipt.timestamp).toLocaleString()}</p>
+                <p className="text-xs text-zinc-500 mt-0.5">{fmtDateTime(selectedReceipt.timestamp)}</p>
               </div>
 
               <div className="space-y-1 text-[11px] border-b border-zinc-900 pb-2">
@@ -215,7 +218,7 @@ export const ReceiptsView: React.FC = () => {
             <div className="text-center space-y-1">
               <h3 className="text-sm font-bold">{settings.businessName}</h3>
               <p className="text-xs">REPRINTED COPY</p>
-              <p className="text-xs">{new Date(selectedReceipt.timestamp).toLocaleString()}</p>
+              <p className="text-xs">{fmtDateTime(selectedReceipt.timestamp)}</p>
             </div>
 
             <div className="border-t border-dashed border-black pt-2 space-y-1">

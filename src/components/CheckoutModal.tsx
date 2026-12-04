@@ -468,7 +468,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
             {/* Print layout selector preview */}
             <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 max-w-sm mx-auto text-left space-y-2 no-print font-mono text-xs">
               <div className="text-center font-bold text-white border-b border-zinc-850 pb-2">
-                {settings?.businessName || 'PlayStation Lounge'}
+                {settings?.businessName || 'LoungeLink POS'}
               </div>
               <div className="flex justify-between">
                 <span>RECEIPT:</span>

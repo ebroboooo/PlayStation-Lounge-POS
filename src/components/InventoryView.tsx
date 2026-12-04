@@ -4,6 +4,7 @@ import { useTranslation } from '../context/TranslationContext';
 import { useRole } from '../context/RoleContext';
 import { InventoryItem, ItemCategory } from '../types';
 import { Plus, Edit3, Trash2, Star, ArrowUp, ArrowDown, Search, X, AlertTriangle } from 'lucide-react';
+import { money } from '../utils/money';
 
 export const InventoryView: React.FC = () => {
   const { inventory, saveInventoryItem, deleteInventoryItem } = usePOS();
@@ -212,12 +213,12 @@ export const InventoryView: React.FC = () => {
 
                   {/* Cost Price */}
                   <td className="p-4 font-mono text-zinc-300">
-                    EGP {item.costPrice.toFixed(2)}
+                    {money(item.costPrice.toFixed(2))}
                   </td>
 
                   {/* Selling Price */}
                   <td className="p-4 font-mono text-purple-400">
-                    EGP {item.sellingPrice.toFixed(2)}
+                    {money(item.sellingPrice.toFixed(2))}
                   </td>
 
                   {/* Stock Quantity */}

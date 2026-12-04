@@ -103,6 +103,9 @@ const translations: TranslationDictionary = {
   allCategories: { en: 'All Categories', ar: 'جميع الفئات' },
   Drinks: { en: 'Drinks', ar: 'مشروبات' },
   Snacks: { en: 'Snacks', ar: 'مسليات' },
+  Bar: { en: 'Bar', ar: 'بار' },
+  'Hot Drinks': { en: 'Hot Drinks', ar: 'مشروبات ساخنة' },
+  'Cold Drinks': { en: 'Cold Drinks', ar: 'مشروبات باردة' },
   Food: { en: 'Food', ar: 'مأكولات' },
   Accessories: { en: 'Accessories', ar: 'إكسسوارات' },
 
@@ -195,7 +198,14 @@ interface TranslationContextType {
 const TranslationContext = createContext<TranslationContextType | undefined>(undefined);
 
 export const TranslationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>('ar');
+  const [language, setLanguageState] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem('loungelink_lang');
+      return saved === 'en' || saved === 'ar' ? saved : 'ar';
+    } catch {
+      return 'ar';
+    }
+  });
 
   // Load language from settings repository
   useEffect(() => {
@@ -215,6 +225,11 @@ export const TranslationProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const setLanguage = async (lang: Language) => {
     setMoneyLang(lang);
     setLanguageState(lang);
+    try {
+      localStorage.setItem('loungelink_lang', lang);
+    } catch {
+      // private mode: keep the in-memory choice only
+    }
     try {
       const settings = await SettingRepository.getSettings();
       settings.language = lang;

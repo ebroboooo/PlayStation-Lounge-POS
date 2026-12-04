@@ -4,7 +4,7 @@ import { useTranslation } from '../context/TranslationContext';
 import { Room, DiscountType, PaymentMethod, Receipt } from '../types';
 import { useRole } from '../context/RoleContext';
 import { SessionService } from '../services/SessionService';
-import { DollarSign, Check, CreditCard, Wallet, Printer, Receipt as ReceiptIcon, X, Minus, Trash2 } from 'lucide-react';
+import { Banknote, Check, CreditCard, Wallet, Printer, Receipt as ReceiptIcon, X, Minus, Trash2 } from 'lucide-react';
 import { money, currencyLabel } from '../utils/money';
 
 interface CheckoutModalProps {
@@ -269,7 +269,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                           : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700'
                       }`}
                     >
-                      <DollarSign className="h-5 w-5" />
+                      <Banknote className="h-5 w-5" />
                       <span className="text-[10px] font-bold">{t('cash')}</span>
                     </button>
                     <button

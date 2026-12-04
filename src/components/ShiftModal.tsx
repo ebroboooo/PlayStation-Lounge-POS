@@ -136,11 +136,11 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
             {/* Stats display */}
             <div className="grid grid-cols-2 gap-3 mb-6">
               <div className="rounded-xl bg-zinc-900 p-4 border border-zinc-800">
-                <p className="text-[10px] uppercase font-bold text-zinc-500 mb-1">{t('openingCash')}</p>
+                <p className="text-xs uppercase font-bold text-zinc-500 mb-1">{t('openingCash')}</p>
                 <p className="text-lg font-extrabold text-white font-mono">{money(currentShift.openingCash.toFixed(2))}</p>
               </div>
               <div className="rounded-xl bg-zinc-900 p-4 border border-zinc-800">
-                <p className="text-[10px] uppercase font-bold text-zinc-500 mb-1">{t('expectedCash')}</p>
+                <p className="text-xs uppercase font-bold text-zinc-500 mb-1">{t('expectedCash')}</p>
                 <p className="text-lg font-extrabold text-blue-400 font-mono">{money(tempExpected.toFixed(2))}</p>
               </div>
             </div>
@@ -217,8 +217,8 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
             <div className="rounded-xl bg-zinc-950 p-6 border border-zinc-850 font-mono text-xs text-zinc-300 space-y-4 shadow-inner">
               <div className="text-center border-b border-zinc-800 pb-3">
                 <h2 className="text-sm font-bold text-white">PLAYSTATION LOUNGE</h2>
-                <p className="text-[10px] text-zinc-500 mt-1">SHIFT RECONCILIATION REPORT</p>
-                <p className="text-[9px] text-zinc-600 mt-0.5">Date: {new Date().toLocaleString()}</p>
+                <p className="text-xs text-zinc-500 mt-1">SHIFT RECONCILIATION REPORT</p>
+                <p className="text-xs text-zinc-600 mt-0.5">Date: {new Date().toLocaleString()}</p>
               </div>
 
               <div className="space-y-2 border-b border-zinc-850 pb-3">
@@ -233,7 +233,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
               </div>
 
               <div className="space-y-2 border-b border-zinc-850 pb-3">
-                <p className="text-[10px] text-zinc-500 font-semibold uppercase tracking-wider">Payment Breakdown</p>
+                <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Payment Breakdown</p>
                 <div className="flex justify-between text-zinc-400">
                   <span>- Cash:</span>
                   <span>{money(summaryReport.paymentBreakdown.cash.toFixed(2))}</span>

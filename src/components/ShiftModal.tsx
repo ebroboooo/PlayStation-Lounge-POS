@@ -136,11 +136,11 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
             <div className="grid grid-cols-2 gap-3 mb-6">
               <div className="rounded-xl bg-zinc-900 p-4 border border-zinc-800">
                 <p className="text-[10px] uppercase font-bold text-zinc-500 mb-1">{t('openingCash')}</p>
-                <p className="text-lg font-extrabold text-white font-mono">${currentShift.openingCash.toFixed(2)}</p>
+                <p className="text-lg font-extrabold text-white font-mono">EGP {currentShift.openingCash.toFixed(2)}</p>
               </div>
               <div className="rounded-xl bg-zinc-900 p-4 border border-zinc-800">
                 <p className="text-[10px] uppercase font-bold text-zinc-500 mb-1">{t('expectedCash')}</p>
-                <p className="text-lg font-extrabold text-blue-400 font-mono">${tempExpected.toFixed(2)}</p>
+                <p className="text-lg font-extrabold text-blue-400 font-mono">EGP {tempExpected.toFixed(2)}</p>
               </div>
             </div>
 
@@ -174,7 +174,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                       ? 'text-blue-400' 
                       : 'text-rose-400'
                 }`}>
-                  {tempDiff >= 0 ? `+$${tempDiff.toFixed(2)}` : `-$${Math.abs(tempDiff).toFixed(2)}`}
+                  {tempDiff >= 0 ? `+EGP ${tempDiff.toFixed(2)}` : `-EGP ${Math.abs(tempDiff).toFixed(2)}`}
                 </span>
               </div>
             </div>
@@ -215,7 +215,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
 
             <div className="rounded-xl bg-zinc-950 p-6 border border-zinc-850 font-mono text-xs text-zinc-300 space-y-4 shadow-inner">
               <div className="text-center border-b border-zinc-800 pb-3">
-                <h2 className="text-sm font-bold text-white">VILLA 30 PLAYSTATION LOUNGE</h2>
+                <h2 className="text-sm font-bold text-white">PLAYSTATION LOUNGE</h2>
                 <p className="text-[10px] text-zinc-500 mt-1">SHIFT RECONCILIATION REPORT</p>
                 <p className="text-[9px] text-zinc-600 mt-0.5">Date: {new Date().toLocaleString()}</p>
               </div>
@@ -223,11 +223,11 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
               <div className="space-y-2 border-b border-zinc-850 pb-3">
                 <div className="flex justify-between">
                   <span>Opening Cash:</span>
-                  <span className="text-white">${summaryReport.openingCash.toFixed(2)}</span>
+                  <span className="text-white">EGP {summaryReport.openingCash.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Shift Revenue:</span>
-                  <span className="text-white">${summaryReport.revenue.toFixed(2)}</span>
+                  <span className="text-white">EGP {summaryReport.revenue.toFixed(2)}</span>
                 </div>
               </div>
 
@@ -235,31 +235,31 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                 <p className="text-[10px] text-zinc-500 font-semibold uppercase tracking-wider">Payment Breakdown</p>
                 <div className="flex justify-between text-zinc-400">
                   <span>- Cash:</span>
-                  <span>${summaryReport.paymentBreakdown.cash.toFixed(2)}</span>
+                  <span>EGP {summaryReport.paymentBreakdown.cash.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
                   <span>- Card:</span>
-                  <span>${summaryReport.paymentBreakdown.card.toFixed(2)}</span>
+                  <span>EGP {summaryReport.paymentBreakdown.card.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
                   <span>- Wallet:</span>
-                  <span>${summaryReport.paymentBreakdown.wallet.toFixed(2)}</span>
+                  <span>EGP {summaryReport.paymentBreakdown.wallet.toFixed(2)}</span>
                 </div>
               </div>
 
               <div className="space-y-2 pt-1">
                 <div className="flex justify-between font-bold">
                   <span>Expected Drawer Cash:</span>
-                  <span className="text-blue-400">${summaryReport.expectedCash.toFixed(2)}</span>
+                  <span className="text-blue-400">EGP {summaryReport.expectedCash.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between font-bold">
                   <span>Actual Counted Cash:</span>
-                  <span className="text-white">${summaryReport.actualCash.toFixed(2)}</span>
+                  <span className="text-white">EGP {summaryReport.actualCash.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between border-t border-zinc-850 pt-2 font-bold text-sm">
                   <span>Discrepancy:</span>
                   <span className={summaryReport.difference === 0 ? 'text-emerald-400' : summaryReport.difference > 0 ? 'text-blue-400' : 'text-rose-500'}>
-                    ${summaryReport.difference.toFixed(2)}
+                    EGP {summaryReport.difference.toFixed(2)}
                   </span>
                 </div>
               </div>

@@ -74,12 +74,21 @@ export const Header: React.FC<HeaderProps> = ({ onLogout }) => {
                 {t('openingCash')}: {money(currentShift.openingCash.toFixed(2))}
               </span>
             </div>
-            <button
-              onClick={() => setIsShiftModalOpen(true)}
-              className="ml-2 whitespace-nowrap text-xs text-zinc-300 underline hover:text-white cursor-pointer"
-            >
-              {t('closeShift')}
-            </button>
+            {role === 'admin' ? (
+              <button
+                onClick={() => setIsShiftModalOpen(true)}
+                className="ml-2 whitespace-nowrap text-xs text-zinc-300 underline hover:text-white cursor-pointer"
+              >
+                {t('closeShift')}
+              </button>
+            ) : (
+              <span
+                title={language === 'ar' ? 'إغلاق المناوبة وتسويتها للمدير فقط' : 'Closing and reconciling the shift is manager-only'}
+                className="ml-2 whitespace-nowrap text-xs text-zinc-500"
+              >
+                {language === 'ar' ? 'الإغلاق للمدير' : 'Manager closes'}
+              </span>
+            )}
           </div>
         ) : (
           <div className="flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-4 py-1">

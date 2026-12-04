@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
-import { Room, DiscountType, PaymentMethod, Receipt } from '../types';
+import { Room, Session, DiscountType, PaymentMethod, Receipt } from '../types';
 import { useRole } from '../context/RoleContext';
 import { SessionService } from '../services/SessionService';
 import { Banknote, Check, CreditCard, Wallet, Printer, Receipt as ReceiptIcon, X, Minus, Trash2 } from 'lucide-react';
@@ -12,13 +12,14 @@ interface CheckoutModalProps {
   onClose: () => void;
 }
 
-export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) => {
-  const { activeSessions, checkoutSession, removeSessionItem, settings } = usePOS();
+interface CheckoutContentProps extends CheckoutModalProps {
+  session: Session;
+}
+
+const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, onClose }) => {
+  const { checkoutSession, removeSessionItem, settings } = usePOS();
   const { t, language } = useTranslation();
   const { role } = useRole();
-  
-  const session = activeSessions[room.id];
-
   // Local calculation states
   const [discountVal, setDiscountVal] = useState<number>(() => session?.discountValue || 0);
   const [discountType, setDiscountType] = useState<DiscountType>(() => session?.discountType || 'fixed');
@@ -63,8 +64,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
     const timer = setTimeout(() => window.print(), 350);
     return () => clearTimeout(timer);
   }, [finalizedReceipt, pendingPrint]);
-
-  if (!session) return null;
 
   const handleRemoveItem = async (itemId: string, quantity: number) => {
     try {
@@ -227,7 +226,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                       <button
                         type="button"
                         onClick={() => setDiscountType('fixed')}
-                        className={`rounded px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                        className={`rounded px-2.5 py-1 text-xs font-bold cursor-pointer ${
                           discountType === 'fixed'
                             ? 'bg-zinc-800 text-white'
                             : 'text-zinc-500 hover:text-zinc-300'
@@ -238,7 +237,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                       <button
                         type="button"
                         onClick={() => setDiscountType('percentage')}
-                        className={`rounded px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                        className={`rounded px-2.5 py-1 text-xs font-bold cursor-pointer ${
                           discountType === 'percentage'
                             ? 'bg-zinc-800 text-white'
                             : 'text-zinc-500 hover:text-zinc-300'
@@ -270,7 +269,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                       }`}
                     >
                       <Banknote className="h-5 w-5" />
-                      <span className="text-[10px] font-bold">{t('cash')}</span>
+                      <span className="text-xs font-bold">{t('cash')}</span>
                     </button>
                     <button
                       type="button"
@@ -282,7 +281,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                       }`}
                     >
                       <CreditCard className="h-5 w-5" />
-                      <span className="text-[10px] font-bold">{t('card')}</span>
+                      <span className="text-xs font-bold">{t('card')}</span>
                     </button>
                     <button
                       type="button"
@@ -294,7 +293,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                       }`}
                     >
                       <Wallet className="h-5 w-5" />
-                      <span className="text-[10px] font-bold">{t('wallet')}</span>
+                      <span className="text-xs font-bold">{t('wallet')}</span>
                     </button>
                   </div>
                 </div>
@@ -398,8 +397,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
             <div id="receipt-print-area" className="hidden print-only font-mono text-xs p-4 text-black space-y-4">
               <div className="text-center space-y-1">
                 <h3 className="text-sm font-bold">{settings.businessName}</h3>
-                <p className="text-[10px]">PlayStation POS System</p>
-                <p className="text-[10px]">{new Date(finalizedReceipt.timestamp).toLocaleString()}</p>
+                <p className="text-xs">PlayStation POS System</p>
+                <p className="text-xs">{new Date(finalizedReceipt.timestamp).toLocaleString()}</p>
               </div>
 
               <div className="border-t border-dashed border-black pt-2 space-y-1">
@@ -429,7 +428,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                   <p className="font-bold mb-1">Items</p>
                   <table className="w-full text-left">
                     <thead>
-                      <tr className="border-b border-dashed border-black text-[10px]">
+                      <tr className="border-b border-dashed border-black text-xs">
                         <th>Item</th>
                         <th className="text-center">Qty</th>
                         <th className="text-right">Price</th>
@@ -475,7 +474,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
               </div>
 
               {/* Footer */}
-              <div className="border-t border-dashed border-black pt-4 text-center text-[10px] space-y-1">
+              <div className="border-t border-dashed border-black pt-4 text-center text-xs space-y-1">
                 <p>{settings.receiptFooter}</p>
                 <p>PlayStation Lounge POS</p>
               </div>
@@ -490,7 +489,19 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
 
 // Helper badge
 const quantityBadge = (qty: number) => (
-  <span className="rounded bg-purple-500/10 border border-purple-500/25 px-1 py-0.2 mx-1 text-[10px] text-purple-400 font-bold">
+  <span className="rounded bg-purple-500/10 border border-purple-500/25 px-1 py-0.2 mx-1 text-xs text-purple-400 font-bold">
     {qty}x
   </span>
 );
+
+// The session leaves the active list once the receipt is saved, so keep the last one
+// while the receipt is on screen. Hooks all live in the content component above.
+export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) => {
+  const { activeSessions } = usePOS();
+  const live = activeSessions[room.id];
+  const lastSession = useRef<Session | undefined>(live);
+  if (live) lastSession.current = live;
+  const session = live ?? lastSession.current;
+  if (!session) return null;
+  return <CheckoutModalContent room={room} session={session} onClose={onClose} />;
+};

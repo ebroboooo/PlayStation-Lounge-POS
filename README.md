@@ -12,6 +12,14 @@
 
 Modern offline-first PlayStation Lounge Management System for room control, inventory tracking, billing, and analytics.
 
+## Live demo and download
+
+- Live demo (data stays in your browser): https://play-station-lounge-pos.vercel.app
+- Windows offline package (runs on the lounge PC, no internet needed): [`offline-package/POS-offline-windows.zip`](offline-package/POS-offline-windows.zip). Unzip and run `START-POS.bat`. Note: the launcher has not been tested on a real Windows machine yet.
+- Data is stored in the browser on that PC, so keep regular backups.
+
+Need it set up or customized for your lounge? Fiverr: https://www.fiverr.com/ebram_sherif/build-a-pos-system-for-your-playstation-lounge-or-gaming-cafe
+
 ---
 
 ## 🚀 Overview

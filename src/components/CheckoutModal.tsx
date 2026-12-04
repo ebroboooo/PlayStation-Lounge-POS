@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { Room, DiscountType, PaymentMethod, Receipt } from '../types';
+import { useRole } from '../context/RoleContext';
 import { SessionService } from '../services/SessionService';
 import { DollarSign, Check, CreditCard, Wallet, Printer, Receipt as ReceiptIcon, X, Minus, Trash2 } from 'lucide-react';
 
@@ -13,6 +14,7 @@ interface CheckoutModalProps {
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) => {
   const { activeSessions, checkoutSession, removeSessionItem, settings } = usePOS();
   const { t, language } = useTranslation();
+  const { role } = useRole();
   
   const session = activeSessions[room.id];
 
@@ -52,6 +54,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
     setElapsedSec(charges.elapsedSeconds);
   }, [session, discountVal, discountType]);
 
+  const overCap = role !== 'admin' && discountAmount > (roomCharges + itemCharges) * (SessionService.CASHIER_MAX_DISCOUNT_PERCENT / 100) + 0.01;
+
   // Auto-print when Print & Checkout was selected
   useEffect(() => {
     if (!finalizedReceipt || !pendingPrint) return;
@@ -83,7 +87,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
       }
     } catch (err) {
       console.error(err);
-      alert('Checkout failed!');
+      const msg = (err as Error).message;
+      if (msg === 'DISCOUNT_CAP') {
+        alert(language === 'ar' ? 'الحد الأقصى لخصم الكاشير 10%' : 'Cashier discount is limited to 10%.');
+      } else if (msg !== 'PERMISSION_DENIED') {
+        alert('Checkout failed!');
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -209,7 +218,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                       type="number"
                       min="0"
                       value={discountVal || ''}
-                      onChange={(e) => setDiscountVal(parseFloat(e.target.value) || 0)}
+                      onChange={(e) => setDiscountVal(Math.max(0, parseFloat(e.target.value) || 0))}
                       className="w-full bg-transparent px-3 py-1 text-sm font-bold text-white focus:outline-none font-mono"
                       placeholder="0.00"
                     />
@@ -239,6 +248,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                     </div>
                   </div>
                 </div>
+
+                {role !== 'admin' && (
+                  <p className={`text-[11px] font-semibold ${overCap ? 'text-red-500' : 'text-zinc-500'}`} data-testid="discount-cap-note">
+                    {language === 'ar' ? 'الحد الأقصى لخصم الكاشير 10%' : 'Cashier discount limit: 10%'}
+                  </p>
+                )}
 
                 {/* Payment Methods */}
                 <div>
@@ -309,7 +324,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                 <div className="mt-4 grid grid-cols-1 gap-2">
                   <button
                     onClick={() => handleCheckout(true)}
-                    disabled={isProcessing}
+                    disabled={isProcessing || overCap}
                     className="w-full rounded-xl bg-purple-600 hover:bg-purple-500 text-white py-3 text-xs font-bold transition-all shadow-lg shadow-purple-600/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     <Printer className="h-4 w-4" />
@@ -317,7 +332,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                   </button>
                   <button
                     onClick={() => handleCheckout(false)}
-                    disabled={isProcessing}
+                    disabled={isProcessing || overCap}
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white py-3 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {t('checkoutWithoutPrinting')}

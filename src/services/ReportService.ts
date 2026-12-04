@@ -102,6 +102,7 @@ export class ReportService {
     let cashRevenue = 0;
     let cardRevenue = 0;
     let walletRevenue = 0;
+    let tabRevenue = 0;
     let totalRevenue = 0;
 
     for (const r of shiftReceipts) {
@@ -112,6 +113,8 @@ export class ReportService {
         cardRevenue += r.total;
       } else if (r.paymentMethod === 'wallet') {
         walletRevenue += r.total;
+      } else if (r.paymentMethod === 'tab') {
+        tabRevenue += r.total;
       }
     }
 
@@ -124,7 +127,8 @@ export class ReportService {
       paymentBreakdown: {
         cash: Number(cashRevenue.toFixed(2)),
         card: Number(cardRevenue.toFixed(2)),
-        wallet: Number(walletRevenue.toFixed(2))
+        wallet: Number(walletRevenue.toFixed(2)),
+        tab: Number(tabRevenue.toFixed(2))
       },
       expectedCash: Number(expectedCash.toFixed(2)),
       actualCash: Number(actualCash.toFixed(2)),

@@ -57,7 +57,6 @@ const translations: TranslationDictionary = {
   pauseSession: { en: 'Pause Session', ar: 'إيقاف مؤقت' },
   resumeSession: { en: 'Resume Session', ar: 'استئناف' },
   endSession: { en: 'End Session', ar: 'إنهاء الجلسة' },
-  addMinutes: { en: 'Add Minutes', ar: 'إضافة وقت' },
   viewDetails: { en: 'View Details', ar: 'عرض التفاصيل' },
   addItem: { en: 'Add Item', ar: 'إضافة منتج' },
   lockMaintenance: { en: 'Lock Maintenance', ar: 'وضع صيانة' },

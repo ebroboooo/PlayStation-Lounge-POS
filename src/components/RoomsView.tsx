@@ -16,7 +16,7 @@ import {
 export const RoomsView: React.FC = () => {
   const { 
     rooms, inventory, activeSessions, currentShift,
-    startSession, pauseSession, resumeSession, addMinutes, 
+    startSession, pauseSession, resumeSession, 
     addSessionItem, removeSessionItem, updateRoomConfig, addRoom, deleteRoom 
   } = usePOS();
   const { t, language } = useTranslation();
@@ -309,26 +309,6 @@ export const RoomsView: React.FC = () => {
                     {/* ACTIVE ACTIONS */}
                     {isActive && (
                       <div className="w-full space-y-2">
-                        <div className="grid grid-cols-3 gap-1">
-                          <button
-                            onClick={() => addMinutes(room.id, 15)}
-                            className="rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-850 text-[10px] text-zinc-300 font-bold py-1.5 cursor-pointer"
-                          >
-                            +15m
-                          </button>
-                          <button
-                            onClick={() => addMinutes(room.id, 30)}
-                            className="rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-850 text-[10px] text-zinc-300 font-bold py-1.5 cursor-pointer"
-                          >
-                            +30m
-                          </button>
-                          <button
-                            onClick={() => addMinutes(room.id, 60)}
-                            className="rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-850 text-[10px] text-zinc-300 font-bold py-1.5 cursor-pointer"
-                          >
-                            +60m
-                          </button>
-                        </div>
                         <div className="flex gap-2">
                           <button
                             onClick={() => pauseSession(room.id)}

@@ -150,6 +150,35 @@ export const RoomsView: React.FC = () => {
           </div>
         )}
 
+        {/* First-run guidance: a brand new install has no rooms at all */}
+        {rooms.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/40 p-8 text-center">
+            <Monitor className="mx-auto mb-3 h-10 w-10 text-zinc-600" />
+            <h3 className="mb-1.5 text-base font-bold text-white">
+              {language === 'ar' ? 'لسه مفيش غرف متسجلة' : 'No rooms set up yet'}
+            </h3>
+            <p className="mx-auto max-w-md text-xs leading-relaxed text-zinc-400">
+              {language === 'ar'
+                ? 'ابدأ بإضافة غرفة لكل جهاز عندك (بلايستيشن، بلياردو، كافيه)، وحدد سعر الساعة لكل غرفة. بعد كده الكاشير يقدر يبدأ جلسة بضغطة واحدة.'
+                : 'Start by adding one room per station (PlayStation, billiards, cafe) and set the hourly rate for each. After that a cashier can start a session in one tap.'}
+            </p>
+            {canChangeSettings && (
+              <button
+                onClick={openAddRoom}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{language === 'ar' ? 'إضافة أول غرفة' : 'Add the first room'}</span>
+              </button>
+            )}
+            {!canChangeSettings && (
+              <p className="mt-3 text-[11px] text-amber-500">
+                {language === 'ar' ? 'الإضافة متاحة للمدير فقط. اطلب من المدير يضيف الغرف.' : 'Only the manager can add rooms. Ask the manager to set them up.'}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Room Card Grid */}
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 2xl:grid-cols-4">
           {rooms.map(room => {
@@ -213,7 +242,7 @@ export const RoomsView: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5 text-zinc-400 text-xs">
                           <Clock className="h-3.5 w-3.5" />
-                          <span>{session.customerName || t('optional')}</span>
+                          <span>{session.customerName || (language === 'ar' ? 'زائر' : 'Walk-in')}</span>
                         </div>
                         <span className={`text-md font-extrabold ${elapsed.isOver ? 'text-rose-500 animate-pulse' : 'text-white'}`}>
                           {elapsed.timeString}
@@ -308,8 +337,8 @@ export const RoomsView: React.FC = () => {
 
                     {/* ACTIVE ACTIONS */}
                     {isActive && (
-                      <div className="w-full min-w-0 space-y-2">
-                        <div className="flex flex-wrap gap-1.5">
+                      <div className="w-full min-w-0 space-y-1.5">
+                        <div className="flex gap-1.5">
                           <button
                             onClick={() => pauseSession(room.id)}
                             className="min-w-0 flex-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-orange-600/10 border border-orange-500/20 hover:bg-orange-600/20 text-orange-400 font-bold py-2 text-xs transition-all cursor-pointer"

@@ -14,7 +14,7 @@ export const AuditLogsView: React.FC = () => {
     const roleStr = log.employeeRole.toLowerCase();
     const actionStr = log.action.toLowerCase();
     const detailsStr = log.details.toLowerCase();
-    const dateStr = new Date(log.timestamp).toLocaleString().toLowerCase();
+    const dateStr = new Date(log.timestamp).toLocaleString(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US').toLowerCase();
 
     return (
       roleStr.includes(query) ||
@@ -67,7 +67,7 @@ export const AuditLogsView: React.FC = () => {
                     
                     {/* Timestamp */}
                     <td className="p-4 text-zinc-400 font-mono whitespace-nowrap">
-                      {new Date(log.timestamp).toLocaleString()}
+                      {new Date(log.timestamp).toLocaleString(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US')}
                     </td>
 
                     {/* Role */}

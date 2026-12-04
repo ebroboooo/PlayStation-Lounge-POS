@@ -2,15 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { useRole } from '../context/RoleContext';
-import { Room, RoomCategory, RoomStatus, Session } from '../types';
+import { Room, RoomCategory, RoomStatus, Session, ItemCategory } from '../types';
 import { SessionService } from '../services/SessionService';
 import { CheckoutModal } from './CheckoutModal';
+import { ProductIcon } from './ProductIcon';
+import { ErrorBoundary } from './ErrorBoundary';
 import { 
   Gamepad2, Monitor, Crown, Sofa, Tv, 
-  Play, Pause, Plus, ShieldAlert, Sparkles, 
+  Play, Pause, Plus, ShieldAlert, 
   Clock, Package, PlusCircle, CheckCircle, 
-  Settings, ChevronRight, X, AlertCircle, Search,
-  Minus, Trash2
+  Settings, X, AlertCircle, Search,
+  Minus
 } from 'lucide-react';
 import { money } from '../utils/money';
 
@@ -21,7 +23,7 @@ export const RoomsView: React.FC = () => {
     addSessionItem, removeSessionItem, updateRoomConfig, addRoom, deleteRoom 
   } = usePOS();
   const { t, language } = useTranslation();
-  const { role, canChangePricing, canChangeSettings } = useRole();
+  const { canChangePricing, canChangeSettings } = useRole();
 
   // Unified dynamic clock for synchronized timer renders
   const [now, setNow] = useState(Date.now());
@@ -40,6 +42,7 @@ export const RoomsView: React.FC = () => {
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [addItemRoomId, setAddItemRoomId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [pulseId, setPulseId] = useState<string | null>(null);
   const [isNewRoom, setIsNewRoom] = useState(false);
   const [roomError, setRoomError] = useState('');
 
@@ -63,11 +66,6 @@ export const RoomsView: React.FC = () => {
     setIsNewRoom(false);
     setRoomError('');
   };
-
-  // Quick add favorites resolver
-  const favoriteItems = inventory
-    .filter(item => item.favoriteItem && item.stockQuantity > 0)
-    .slice(0, 4);
 
   const handleStartSessionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,7 +151,7 @@ export const RoomsView: React.FC = () => {
         )}
 
         {/* Room Card Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 2xl:grid-cols-4">
           {rooms.map(room => {
             const IconComponent = getRoomIcon(room.icon);
             const session = activeSessions[room.id];
@@ -190,14 +188,14 @@ export const RoomsView: React.FC = () => {
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-white leading-tight">{room.name}</h4>
-                        <span className="text-[10px] text-zinc-400 font-medium tracking-wider">
+                        <span className="text-xs text-zinc-400 font-medium tracking-wider">
                           {t(room.category)} • {money(room.hourlyRate)}{language === 'ar' ? ' / ساعة' : '/hr'}
                         </span>
                       </div>
                     </div>
 
                     {/* Room status badge */}
-                    <span className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold ${
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       isMaintenance ? 'bg-yellow-500/10 text-yellow-400' :
                       isActive ? 'bg-blue-500/10 text-blue-400' :
                       isPaused ? 'bg-orange-500/10 text-orange-400' :
@@ -231,7 +229,7 @@ export const RoomsView: React.FC = () => {
                               style={{ width: `${elapsed.progress}%` }}
                             ></div>
                           </div>
-                          <div className="flex justify-between text-[9px] text-zinc-500">
+                          <div className="flex justify-between text-xs text-zinc-500">
                             <span>{language === 'ar' ? `الحد: ${session.limitMinutes} دقيقة` : `Limit: ${session.limitMinutes} min`}</span>
                             <span>{Math.round(elapsed.progress)}%</span>
                           </div>
@@ -241,7 +239,7 @@ export const RoomsView: React.FC = () => {
                       {/* Live Charges Row */}
                       <div className="flex justify-between text-xs pt-1 border-t border-zinc-900">
                         <span className="text-zinc-400">{t('grandTotal')}:</span>
-                        <span className="text-purple-400 font-extrabold">{money(charges.grandTotal.toFixed(2))}</span>
+                        <span className="whitespace-nowrap text-purple-400 font-extrabold">{money(charges.grandTotal.toFixed(2))}</span>
                       </div>
                     </div>
                   )}
@@ -273,7 +271,7 @@ export const RoomsView: React.FC = () => {
                       {session && session.items.length > 0 && (
                         <div className="mt-2 space-y-1 max-h-20 overflow-y-auto">
                           {session.items.map(item => (
-                            <div key={item.itemId} className="flex items-center justify-between text-[10px] font-mono text-zinc-500 px-1">
+                            <div key={item.itemId} className="flex items-center justify-between text-xs font-mono text-zinc-500 px-1">
                               <span className="truncate flex-1">
                                 {item.quantity}{language === 'ar' ? '×' : 'x'} {language === 'ar' ? item.nameArabic : item.nameEnglish}
                               </span>
@@ -444,7 +442,7 @@ export const RoomsView: React.FC = () => {
                       key={mins}
                       type="button"
                       onClick={() => setLimitMinutesVal(mins)}
-                      className="rounded bg-zinc-900 hover:bg-zinc-850 text-[10px] text-zinc-400 py-1 border border-zinc-850 cursor-pointer"
+                      className="rounded bg-zinc-900 hover:bg-zinc-850 text-xs text-zinc-400 py-1 border border-zinc-850 cursor-pointer"
                     >
                       {language === 'ar' ? `${mins} دقيقة` : `${mins} min`}
                     </button>
@@ -507,7 +505,7 @@ export const RoomsView: React.FC = () => {
                   onChange={(e) => setEditingRoom({ ...editingRoom, hourlyRate: parseFloat(e.target.value) || 0 })}
                   className="w-full rounded-lg bg-zinc-900 px-3.5 py-2 text-sm text-white border border-zinc-850 disabled:opacity-50 font-mono focus:outline-none"
                 />
-                {!canChangePricing && <p className="text-[10px] text-amber-500 mt-1">{t('permissionError')}</p>}
+                {!canChangePricing && <p className="text-xs text-amber-500 mt-1">{t('permissionError')}</p>}
               </div>
 
               {/* Category */}
@@ -571,7 +569,7 @@ export const RoomsView: React.FC = () => {
               <div className="pt-4 border-t border-zinc-900 flex justify-between items-center">
                 <div>
                   <h4 className="text-xs font-bold text-white">{t('lockMaintenance')}</h4>
-                  <p className="text-[10px] text-zinc-500">Lock console from gameplay sessions</p>
+                  <p className="text-xs text-zinc-500">Lock console from gameplay sessions</p>
                 </div>
                 <input
                   type="checkbox"
@@ -640,121 +638,171 @@ export const RoomsView: React.FC = () => {
 
       {/* End Session Checkout Dialog Trigger */}
       {selectedRoomForCheckout && (
-        <CheckoutModal 
-          room={selectedRoomForCheckout} 
-          onClose={() => setSelectedRoomForCheckout(null)} 
-        />
+        <ErrorBoundary scope="checkout" onClose={() => setSelectedRoomForCheckout(null)}>
+          <CheckoutModal 
+            room={selectedRoomForCheckout} 
+            onClose={() => setSelectedRoomForCheckout(null)} 
+          />
+        </ErrorBoundary>
       )}
 
-      {/* Add Item Modal */}
-      {addItemRoomId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="glass-panel w-full max-w-2xl rounded-2xl border border-zinc-700 shadow-2xl flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-4 border-b border-zinc-850 flex justify-between items-center bg-zinc-900/50 rounded-t-2xl">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <Package className="h-5 w-5 text-purple-400" />
-                {t('manageItems')}
-              </h3>
-              <button onClick={() => { setAddItemRoomId(null); setSearchQuery(''); }} className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      {/* Add Item Modal: picture tiles, one tap adds one */}
+      {addItemRoomId && (() => {
+        const roomSession = activeSessions[addItemRoomId];
+        const sessionItems = roomSession?.items ?? [];
+        const qtyFor = (id: string) => sessionItems.find((i) => i.itemId === id)?.quantity ?? 0;
+        const linesTotal = sessionItems.reduce((sum, i) => sum + i.quantity * i.sellingPrice, 0);
+        const q = searchQuery.trim().toLowerCase();
+        const visibleItems = inventory.filter(
+          (item) =>
+            !q ||
+            item.nameEnglish.toLowerCase().includes(q) ||
+            item.nameArabic.includes(searchQuery.trim())
+        );
+        const categories: ItemCategory[] = ['Cold Drinks', 'Hot Drinks', 'Snacks', 'Bar'];
+        const closeModal = () => {
+          setAddItemRoomId(null);
+          setSearchQuery('');
+          setPulseId(null);
+        };
 
-            {/* Current session items with remove controls */}
-            {activeSessions[addItemRoomId]?.items.length > 0 && (
-              <div className="p-4 border-b border-zinc-850 bg-zinc-900/30">
-                <h4 className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-3">{t('sessionItems')}</h4>
-                <div className="space-y-2 max-h-36 overflow-y-auto">
-                  {activeSessions[addItemRoomId].items.map(item => (
-                    <div key={item.itemId} className="flex items-center justify-between rounded-lg bg-zinc-950 border border-zinc-850 px-3 py-2">
-                      <div className="flex-1 min-w-0">
-                        <span className="text-sm text-zinc-200 font-medium truncate block">
-                          {language === 'ar' ? item.nameArabic : item.nameEnglish}
-                        </span>
-                        <span className="text-[10px] text-zinc-500 font-mono">
-                          {item.quantity}x @ {money(item.sellingPrice.toFixed(2))} = {money((item.quantity * item.sellingPrice).toFixed(2))}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 ml-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => removeSessionItem(addItemRoomId, item.itemId, 1)}
-                          className="rounded-lg p-1.5 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 border border-zinc-800 cursor-pointer"
-                          title={t('removeItem')}
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeSessionItem(addItemRoomId, item.itemId, item.quantity)}
-                          className="rounded-lg p-1.5 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 border border-zinc-800 cursor-pointer"
-                          title={t('removeItem')}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+            <div className="glass-panel flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl border border-zinc-700 shadow-2xl">
+              <div className="flex items-center justify-between rounded-t-2xl border-b border-zinc-800 bg-zinc-900/60 px-5 py-4">
+                <h3 className="flex items-center gap-2 text-lg font-bold text-white">
+                  <Package className="h-5 w-5 text-purple-400" />
+                  {t('manageItems')}
+                </h3>
+                <button
+                  onClick={closeModal}
+                  className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
+                  aria-label={t('cancel')}
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Chosen items, one tap removes one */}
+              {sessionItems.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 border-b border-zinc-800 bg-zinc-900/30 px-5 py-2.5">
+                  {sessionItems.map((item) => (
+                    <button
+                      key={item.itemId}
+                      type="button"
+                      onClick={() => removeSessionItem(addItemRoomId, item.itemId, 1)}
+                      title={t('removeItem')}
+                      className="flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 px-2.5 py-1 text-xs font-semibold text-purple-200 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200"
+                    >
+                      <span className="max-w-[9rem] truncate">
+                        {language === 'ar' ? item.nameArabic : item.nameEnglish}
+                      </span>
+                      <span className="font-mono text-[11px] opacity-80">×{item.quantity}</span>
+                      <Minus className="h-3 w-3" />
+                    </button>
                   ))}
                 </div>
+              )}
+
+              <div className="border-b border-zinc-800 px-5 py-3">
+                <div className="relative">
+                  <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                  <input
+                    type="text"
+                    placeholder={language === 'ar' ? 'بحث عن منتج...' : 'Search for an item...'}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 pe-4 ps-10 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    autoFocus
+                  />
+                </div>
               </div>
-            )}
-            
-            <div className="p-4 border-b border-zinc-850">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                <input
-                  type="text"
-                  placeholder={language === 'ar' ? 'بحث عن منتج...' : 'Search for an item...'}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl py-3 pl-10 pr-4 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  autoFocus
-                />
-              </div>
-            </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-6">
-              {['Snacks', 'Bar', 'Hot Drinks', 'Cold Drinks'].map((category) => {
-                const categoryItems = inventory.filter(item => 
-                  item.category === category && 
-                  (item.nameEnglish.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                   item.nameArabic.includes(searchQuery))
-                );
+              <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+                {visibleItems.length === 0 && (
+                  <p className="py-10 text-center text-sm text-zinc-500">
+                    {language === 'ar' ? 'مفيش منتج بالاسم ده' : 'No item with that name'}
+                  </p>
+                )}
+                {categories.map((category) => {
+                  const categoryItems = visibleItems.filter((item) => item.category === category);
+                  if (categoryItems.length === 0) return null;
 
-                if (categoryItems.length === 0) return null;
-
-                return (
-                  <div key={category}>
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-3 ml-1">{t(category) || category}</h4>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                      {categoryItems.map(item => (
-                        <button
-                          key={item.id}
-                          onClick={() => {
-                            addSessionItem(addItemRoomId, item.id, 1);
-                            setAddItemRoomId(null);
-                            setSearchQuery('');
-                          }}
-                          disabled={item.stockQuantity <= 0}
-                          className="flex flex-col items-center justify-center p-3 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 hover:border-purple-500/50 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group"
-                        >
-                          <span className="font-semibold text-zinc-200 text-sm mb-1 text-center group-hover:text-white line-clamp-1">
-                            {language === 'ar' ? item.nameArabic : item.nameEnglish}
-                          </span>
-                          <span className="text-purple-400 font-bold text-xs">{money(item.sellingPrice.toFixed(2))}</span>
-                          {item.stockQuantity <= 0 && (
-                            <span className="text-[9px] text-red-500 font-bold mt-1 uppercase">Out of Stock</span>
-                          )}
-                        </button>
-                      ))}
+                  return (
+                    <div key={category}>
+                      <h4 className="mb-2 px-1 text-xs font-bold text-zinc-500">
+                        {language === 'ar'
+                          ? ({ 'Cold Drinks': 'مشروبات باردة', 'Hot Drinks': 'مشروبات ساخنة', Snacks: 'سناكس', Bar: 'بار' } as Record<string, string>)[category]
+                          : category}
+                      </h4>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                        {categoryItems.map((item) => {
+                          const qty = qtyFor(item.id);
+                          const soldOut = item.stockQuantity <= 0;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                addSessionItem(addItemRoomId, item.id, 1);
+                                setPulseId(item.id);
+                                window.setTimeout(() => setPulseId(null), 200);
+                              }}
+                              disabled={soldOut}
+                              className={`relative flex cursor-pointer flex-col rounded-xl border p-2.5 text-start transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
+                                pulseId === item.id
+                                  ? 'scale-[0.97] border-purple-400 bg-purple-500/15'
+                                  : 'border-zinc-800 bg-zinc-900 hover:border-purple-500/60 hover:bg-zinc-800/70'
+                              }`}
+                            >
+                              <ProductIcon
+                                nameEnglish={item.nameEnglish}
+                                nameArabic={item.nameArabic}
+                                category={item.category}
+                                className="mx-auto mb-1.5 block h-14 w-14"
+                              />
+                              <span className="line-clamp-1 text-sm font-bold text-zinc-100">
+                                {language === 'ar' ? item.nameArabic : item.nameEnglish}
+                              </span>
+                              <span className="mt-0.5 flex items-center justify-between">
+                                <span className="whitespace-nowrap text-sm font-bold text-purple-300">
+                                  {money(item.sellingPrice.toFixed(2))}
+                                </span>
+                                <span className={`text-[11px] ${soldOut ? 'font-bold text-rose-400' : 'text-zinc-500'}`}>
+                                  {soldOut ? (language === 'ar' ? 'خلص' : 'Out') : item.stockQuantity}
+                                </span>
+                              </span>
+                              {qty > 0 && (
+                                <span className="absolute -top-1.5 -start-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-purple-600 px-1.5 text-[11px] font-bold text-white shadow-lg shadow-purple-900/40">
+                                  {qty}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-b-2xl border-t border-zinc-800 bg-zinc-900/60 px-5 py-3">
+                <div className="text-xs text-zinc-400">
+                  {sessionItems.length} {language === 'ar' ? 'صنف' : 'items'} ·{' '}
+                  <span className="text-base font-bold text-white">{money(linesTotal.toFixed(2))}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="cursor-pointer rounded-xl bg-purple-600 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-purple-500"
+                >
+                  {language === 'ar' ? 'تم' : 'Done'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
     </div>
   );

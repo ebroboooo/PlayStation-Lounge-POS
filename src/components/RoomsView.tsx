@@ -19,7 +19,7 @@ import { money } from '../utils/money';
 export const RoomsView: React.FC = () => {
   const { 
     rooms, inventory, activeSessions, currentShift,
-    startSession, pauseSession, resumeSession, 
+    startSession, pauseSession, resumeSession, extendSession, 
     addSessionItem, removeSessionItem, updateRoomConfig, addRoom, deleteRoom 
   } = usePOS();
   const { t, language } = useTranslation();
@@ -309,17 +309,27 @@ export const RoomsView: React.FC = () => {
                     {/* ACTIVE ACTIONS */}
                     {isActive && (
                       <div className="w-full space-y-2">
-                        <div className="flex gap-2">
+                        <div className="flex gap-1.5">
                           <button
                             onClick={() => pauseSession(room.id)}
-                            className="flex-1 flex items-center justify-center gap-1 rounded-xl bg-orange-600/10 border border-orange-500/20 hover:bg-orange-600/20 text-orange-400 font-bold py-2 text-xs transition-all cursor-pointer"
+                            className="flex-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-orange-600/10 border border-orange-500/20 hover:bg-orange-600/20 text-orange-400 font-bold py-2 text-xs transition-all cursor-pointer"
                           >
                             <Pause className="h-3.5 w-3.5" />
                             <span>{t('pauseSession')}</span>
                           </button>
+                          {session?.limitMinutes ? (
+                            <button
+                              onClick={() => extendSession(room.id, 30)}
+                              title={language === 'ar' ? 'زوّد ٣٠ دقيقة' : 'Extend 30 minutes'}
+                              className="flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-sky-500/25 bg-sky-500/10 px-2.5 py-2 text-xs font-bold text-sky-300 transition-all hover:bg-sky-500/20 cursor-pointer"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              <span>30</span>
+                            </button>
+                          ) : null}
                           <button
                             onClick={() => setSelectedRoomForCheckout(room)}
-                            className="flex-1 flex items-center justify-center gap-1 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 text-xs transition-all cursor-pointer"
+                            className="flex-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 text-xs transition-all cursor-pointer"
                           >
                             <CheckCircle className="h-3.5 w-3.5" />
                             <span>{t('endSession')}</span>

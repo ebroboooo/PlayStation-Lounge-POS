@@ -190,7 +190,7 @@ export const RoomsView: React.FC = () => {
                       <div>
                         <h4 className="text-sm font-bold text-white leading-tight">{room.name}</h4>
                         <span className="text-[10px] text-zinc-400 font-medium tracking-wider">
-                          {t(room.category)} • ${room.hourlyRate}/hr
+                          {t(room.category)} • EGP {room.hourlyRate}/hr
                         </span>
                       </div>
                     </div>
@@ -240,7 +240,7 @@ export const RoomsView: React.FC = () => {
                       {/* Live Charges Row */}
                       <div className="flex justify-between text-xs pt-1 border-t border-zinc-900">
                         <span className="text-zinc-400">{t('grandTotal')}:</span>
-                        <span className="text-purple-400 font-extrabold">${charges.grandTotal.toFixed(2)}</span>
+                        <span className="text-purple-400 font-extrabold">EGP {charges.grandTotal.toFixed(2)}</span>
                       </div>
                     </div>
                   )}
@@ -670,7 +670,7 @@ export const RoomsView: React.FC = () => {
                           {language === 'ar' ? item.nameArabic : item.nameEnglish}
                         </span>
                         <span className="text-[10px] text-zinc-500 font-mono">
-                          {item.quantity}x @ ${item.sellingPrice.toFixed(2)} = ${(item.quantity * item.sellingPrice).toFixed(2)}
+                          {item.quantity}x @ EGP {item.sellingPrice.toFixed(2)} = EGP {(item.quantity * item.sellingPrice).toFixed(2)}
                         </span>
                       </div>
                       <div className="flex items-center gap-1 ml-2 shrink-0">
@@ -739,7 +739,7 @@ export const RoomsView: React.FC = () => {
                           <span className="font-semibold text-zinc-200 text-sm mb-1 text-center group-hover:text-white line-clamp-1">
                             {language === 'ar' ? item.nameArabic : item.nameEnglish}
                           </span>
-                          <span className="text-purple-400 font-bold text-xs">${item.sellingPrice.toFixed(2)}</span>
+                          <span className="text-purple-400 font-bold text-xs">EGP {item.sellingPrice.toFixed(2)}</span>
                           {item.stockQuantity <= 0 && (
                             <span className="text-[9px] text-red-500 font-bold mt-1 uppercase">Out of Stock</span>
                           )}

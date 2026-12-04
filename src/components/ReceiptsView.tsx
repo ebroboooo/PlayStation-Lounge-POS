@@ -3,6 +3,7 @@ import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { Receipt } from '../types';
 import { Search, Printer, Calendar, User, Gamepad2, X, Clipboard } from 'lucide-react';
+import { money } from '../utils/money';
 
 export const ReceiptsView: React.FC = () => {
   const { receipts, settings } = usePOS();
@@ -96,7 +97,7 @@ export const ReceiptsView: React.FC = () => {
                   </div>
 
                   <span className="text-sm font-extrabold text-purple-400 font-mono">
-                    EGP {rcpt.total.toFixed(2)}
+                    {money(rcpt.total.toFixed(2))}
                   </span>
                 </button>
               );
@@ -157,7 +158,7 @@ export const ReceiptsView: React.FC = () => {
                     {selectedReceipt.items.map(item => (
                       <div key={item.itemId} className="flex justify-between text-[11px]">
                         <span>{item.quantity}x {language === 'ar' ? item.nameArabic : item.nameEnglish}</span>
-                        <span>EGP {(item.quantity * item.sellingPrice).toFixed(2)}</span>
+                        <span>{money((item.quantity * item.sellingPrice).toFixed(2))}</span>
                       </div>
                     ))}
                   </div>
@@ -168,21 +169,21 @@ export const ReceiptsView: React.FC = () => {
               <div className="space-y-1.5 pt-1">
                 <div className="flex justify-between text-[11px]">
                   <span>Room Charges:</span>
-                  <span>EGP {selectedReceipt.roomCharges.toFixed(2)}</span>
+                  <span>{money(selectedReceipt.roomCharges.toFixed(2))}</span>
                 </div>
                 <div className="flex justify-between text-[11px]">
                   <span>Item Charges:</span>
-                  <span>EGP {selectedReceipt.itemCharges.toFixed(2)}</span>
+                  <span>{money(selectedReceipt.itemCharges.toFixed(2))}</span>
                 </div>
                 {selectedReceipt.discountAmount > 0 && (
                   <div className="flex justify-between text-[11px] text-rose-400">
                     <span>Discount:</span>
-                    <span>-EGP {selectedReceipt.discountAmount.toFixed(2)}</span>
+                    <span>{'-' + money(selectedReceipt.discountAmount.toFixed(2))}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold border-t border-zinc-900 pt-2 text-white">
                   <span>Grand Total:</span>
-                  <span className="text-purple-400">EGP {selectedReceipt.total.toFixed(2)}</span>
+                  <span className="text-purple-400">{money(selectedReceipt.total.toFixed(2))}</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-zinc-400">
                   <span>Paid Channel:</span>
@@ -253,7 +254,7 @@ export const ReceiptsView: React.FC = () => {
                       <tr key={item.itemId}>
                         <td>{language === 'ar' ? item.nameArabic : item.nameEnglish}</td>
                         <td className="text-center">{item.quantity}</td>
-                        <td className="text-right">EGP {(item.quantity * item.sellingPrice).toFixed(2)}</td>
+                        <td className="text-right">{money((item.quantity * item.sellingPrice).toFixed(2))}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -264,21 +265,21 @@ export const ReceiptsView: React.FC = () => {
             <div className="border-t border-dashed border-black pt-2 space-y-1">
               <div className="flex justify-between">
                 <span>Room Charges:</span>
-                <span>EGP {selectedReceipt.roomCharges.toFixed(2)}</span>
+                <span>{money(selectedReceipt.roomCharges.toFixed(2))}</span>
               </div>
               <div className="flex justify-between">
                 <span>Item Charges:</span>
-                <span>EGP {selectedReceipt.itemCharges.toFixed(2)}</span>
+                <span>{money(selectedReceipt.itemCharges.toFixed(2))}</span>
               </div>
               {selectedReceipt.discountAmount > 0 && (
                 <div className="flex justify-between font-bold">
                   <span>Discount:</span>
-                  <span>-EGP {selectedReceipt.discountAmount.toFixed(2)}</span>
+                  <span>{'-' + money(selectedReceipt.discountAmount.toFixed(2))}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold border-t border-dashed border-black pt-1">
                 <span>Total Due:</span>
-                <span>EGP {selectedReceipt.total.toFixed(2)}</span>
+                <span>{money(selectedReceipt.total.toFixed(2))}</span>
               </div>
               <div className="flex justify-between">
                 <span>Payment Method:</span>

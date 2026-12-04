@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { SettingRepository } from '../repositories/SettingRepository';
+import { setMoneyLang } from '../utils/money';
 
 export type Language = 'en' | 'ar';
 
@@ -192,6 +193,7 @@ export const TranslationProvider: React.FC<{ children: React.ReactNode }> = ({ c
       try {
         const settings = await SettingRepository.getSettings();
         if (settings && settings.language) {
+          setMoneyLang(settings.language);
           setLanguageState(settings.language);
         }
       } catch (err) {
@@ -202,6 +204,7 @@ export const TranslationProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   const setLanguage = async (lang: Language) => {
+    setMoneyLang(lang);
     setLanguageState(lang);
     try {
       const settings = await SettingRepository.getSettings();

@@ -7,7 +7,7 @@ export const getDefaultSettings = (): SystemSettings => {
     businessName: demo ? 'لاونج بلايستيشن' : 'PlayStation Lounge',
     currency: 'EGP',
     receiptFooter: demo ? 'شكراً لزيارتكم! نتشرف بزيارتكم تاني.' : 'Thank you for playing with us! Visit us again soon.',
-    language: demo ? 'ar' : 'en',
+    language: 'ar',
     theme: 'dark',
     printWidth: '80mm',
     statusColors: {

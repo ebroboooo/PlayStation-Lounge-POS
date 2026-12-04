@@ -1,4 +1,4 @@
-const CACHE_NAME = 'villa30-pos-v3';
+const CACHE_NAME = 'villa30-pos-v4';
 const ASSETS = [
   '/',
   '/index.html',

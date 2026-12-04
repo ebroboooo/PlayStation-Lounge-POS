@@ -90,7 +90,7 @@ export const Header: React.FC = () => {
         <img src="/logo.svg" alt="Logo" className="h-9 w-9 animate-pulse" />
         <div>
           <h1 className="text-lg font-bold tracking-wider text-white">
-            {settings?.businessName || 'Villa 30'}
+            {settings?.businessName || 'PlayStation Lounge'}
           </h1>
           <p className="text-[10px] text-zinc-400 font-mono">
             {t('dashboard')} • PWA ACTIVE
@@ -108,7 +108,7 @@ export const Header: React.FC = () => {
                 {t('shiftOpenSince')}: {new Date(currentShift.openTime).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
               </span>
               <span className="text-[10px] text-zinc-400 font-mono">
-                {t('openingCash')}: ${currentShift.openingCash.toFixed(2)}
+                {t('openingCash')}: EGP {currentShift.openingCash.toFixed(2)}
               </span>
             </div>
             <button

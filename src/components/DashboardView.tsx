@@ -6,7 +6,7 @@ import { Wallet, Gamepad2, TrendingUp, Clock, Download, Printer } from 'lucide-r
 import { money } from '../utils/money';
 
 export const DashboardView: React.FC = () => {
-  const { receipts, rooms, currentShift } = usePOS();
+  const { receipts, rooms } = usePOS();
   const { t, language } = useTranslation();
 
   const [dashboardStats, setDashboardStats] = useState<DashboardStats>({
@@ -146,7 +146,7 @@ export const DashboardView: React.FC = () => {
         {/* Active Rooms */}
         <div className="glass-panel rounded-2xl border border-zinc-800 p-5 flex items-center justify-between shadow-sm">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('activeRooms')}</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('activeRooms')}</p>
             <h3 className="text-2xl font-extrabold text-white font-mono">{dashboardStats.activeRoomsCount}</h3>
           </div>
           <div className="rounded-xl bg-blue-500/10 p-3 text-blue-400">
@@ -157,7 +157,7 @@ export const DashboardView: React.FC = () => {
         {/* Today's Revenue */}
         <div className="glass-panel rounded-2xl border border-zinc-800 p-5 flex items-center justify-between shadow-sm">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('revenueToday')}</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('revenueToday')}</p>
             <h3 className="text-2xl font-extrabold text-emerald-400 font-mono">{money(dashboardStats.revenueToday.toFixed(2))}</h3>
           </div>
           <div className="rounded-xl bg-emerald-500/10 p-3 text-emerald-400">
@@ -168,7 +168,7 @@ export const DashboardView: React.FC = () => {
         {/* Weekly Revenue */}
         <div className="glass-panel rounded-2xl border border-zinc-800 p-5 flex items-center justify-between shadow-sm">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('revenueThisWeek')}</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('revenueThisWeek')}</p>
             <h3 className="text-2xl font-extrabold text-purple-400 font-mono">{money(dashboardStats.revenueThisWeek.toFixed(2))}</h3>
           </div>
           <div className="rounded-xl bg-purple-500/10 p-3 text-purple-400">
@@ -179,7 +179,7 @@ export const DashboardView: React.FC = () => {
         {/* Monthly Revenue */}
         <div className="glass-panel rounded-2xl border border-zinc-800 p-5 flex items-center justify-between shadow-sm">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('revenueThisMonth')}</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('revenueThisMonth')}</p>
             <h3 className="text-2xl font-extrabold text-amber-500 font-mono">{money(dashboardStats.revenueThisMonth.toFixed(2))}</h3>
           </div>
           <div className="rounded-xl bg-amber-500/10 p-3 text-amber-500">
@@ -231,7 +231,7 @@ export const DashboardView: React.FC = () => {
           
           {statsReport.topRevenueRooms.length > 0 ? (
             <div className="space-y-4">
-              {statsReport.topRevenueRooms.map((room, idx) => {
+              {statsReport.topRevenueRooms.map((room) => {
                 const maxRevenue = Math.max(...statsReport.topRevenueRooms.map(r => r.revenue), 1);
                 const percent = (room.revenue / maxRevenue) * 100;
                 
@@ -301,11 +301,11 @@ export const DashboardView: React.FC = () => {
           
           <div className="grid grid-cols-2 gap-4">
             <div className="rounded-xl bg-zinc-950 p-4 border border-zinc-900">
-              <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">{t('sessionCount')}</span>
+              <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider">{t('sessionCount')}</span>
               <p className="text-xl font-extrabold text-white mt-1 font-mono">{statsReport.sessionCount}</p>
             </div>
             <div className="rounded-xl bg-zinc-950 p-4 border border-zinc-900">
-              <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">{t('averageDuration')}</span>
+              <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider">{t('averageDuration')}</span>
               <p className="text-xl font-extrabold text-white mt-1 font-mono">
                 {statsReport.averageSessionDurationMinutes} <span className="text-xs font-semibold text-zinc-500">{t('minutes')}</span>
               </p>

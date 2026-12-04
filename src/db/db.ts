@@ -148,9 +148,9 @@ export class IndexedDBManager {
     if (!settings) {
       // Seed default settings
       const defaultSettings: SystemSettings = {
-        businessName: 'Villa 30 PlayStation Lounge',
-        currency: 'USD',
-        receiptFooter: 'Thank you for playing at Villa 30! Visit us again soon.',
+        businessName: 'PlayStation Lounge',
+        currency: 'EGP',
+        receiptFooter: 'Thank you for playing with us! Visit us again soon.',
         language: 'en',
         theme: 'dark',
         printWidth: '80mm',
@@ -165,12 +165,12 @@ export class IndexedDBManager {
 
       // Seed default rooms
       const defaultRooms: Room[] = [
-        { id: 'room-1', name: 'Room 1', category: 'PS5', hourlyRate: 10.0, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
-        { id: 'room-2', name: 'Room 2', category: 'PS5', hourlyRate: 10.0, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
-        { id: 'room-3', name: 'Room 3', category: 'PS4', hourlyRate: 6.0, icon: 'Monitor', status: 'Available', color: '#22c55e' },
-        { id: 'room-4', name: 'Room 4', category: 'PS4', hourlyRate: 6.0, icon: 'Monitor', status: 'Available', color: '#22c55e' },
-        { id: 'room-5', name: 'Room 5', category: 'VIP', hourlyRate: 20.0, icon: 'Crown', status: 'Available', color: '#22c55e' },
-        { id: 'room-6', name: 'Room 6', category: 'Standard', hourlyRate: 5.0, icon: 'Sofa', status: 'Available', color: '#22c55e' }
+        { id: 'room-1', name: 'Room 1', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
+        { id: 'room-2', name: 'Room 2', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
+        { id: 'room-3', name: 'Room 3', category: 'PS4', hourlyRate: 40, icon: 'Monitor', status: 'Available', color: '#22c55e' },
+        { id: 'room-4', name: 'Room 4', category: 'PS4', hourlyRate: 40, icon: 'Monitor', status: 'Available', color: '#22c55e' },
+        { id: 'room-5', name: 'Room 5', category: 'VIP', hourlyRate: 100, icon: 'Crown', status: 'Available', color: '#22c55e' },
+        { id: 'room-6', name: 'Room 6', category: 'Standard', hourlyRate: 30, icon: 'Sofa', status: 'Available', color: '#22c55e' }
       ];
       for (const room of defaultRooms) {
         await this.put('rooms', room);
@@ -178,12 +178,12 @@ export class IndexedDBManager {
 
       // Seed default inventory items
       const defaultInventory: InventoryItem[] = [
-        { id: 'inv-1', nameEnglish: 'Pepsi', nameArabic: 'ببسي', category: 'Cold Drinks', costPrice: 0.5, sellingPrice: 1.5, stockQuantity: 100, lowStockThreshold: 15, favoriteItem: true, favoriteOrder: 0 },
-        { id: 'inv-2', nameEnglish: 'Water', nameArabic: 'مياه', category: 'Cold Drinks', costPrice: 0.2, sellingPrice: 0.75, stockQuantity: 150, lowStockThreshold: 20, favoriteItem: true, favoriteOrder: 1 },
-        { id: 'inv-3', nameEnglish: 'Coffee', nameArabic: 'قهوة', category: 'Hot Drinks', costPrice: 0.8, sellingPrice: 2.5, stockQuantity: 50, lowStockThreshold: 10, favoriteItem: true, favoriteOrder: 2 },
-        { id: 'inv-4', nameEnglish: 'Tea', nameArabic: 'شاي', category: 'Hot Drinks', costPrice: 0.3, sellingPrice: 1.5, stockQuantity: 80, lowStockThreshold: 10, favoriteItem: false, favoriteOrder: 99 },
-        { id: 'inv-5', nameEnglish: 'Chips', nameArabic: 'شيبس', category: 'Snacks', costPrice: 0.4, sellingPrice: 1.25, stockQuantity: 120, lowStockThreshold: 15, favoriteItem: true, favoriteOrder: 3 },
-        { id: 'inv-6', nameEnglish: 'Chocolate', nameArabic: 'شوكولاتة', category: 'Snacks', costPrice: 0.6, sellingPrice: 2.0, stockQuantity: 90, lowStockThreshold: 12, favoriteItem: false, favoriteOrder: 99 }
+        { id: 'inv-1', nameEnglish: 'Pepsi', nameArabic: 'ببسي', category: 'Cold Drinks', costPrice: 10, sellingPrice: 15, stockQuantity: 100, lowStockThreshold: 15, favoriteItem: true, favoriteOrder: 0 },
+        { id: 'inv-2', nameEnglish: 'Water', nameArabic: 'مياه', category: 'Cold Drinks', costPrice: 5, sellingPrice: 8, stockQuantity: 150, lowStockThreshold: 20, favoriteItem: true, favoriteOrder: 1 },
+        { id: 'inv-3', nameEnglish: 'Coffee', nameArabic: 'قهوة', category: 'Hot Drinks', costPrice: 15, sellingPrice: 30, stockQuantity: 50, lowStockThreshold: 10, favoriteItem: true, favoriteOrder: 2 },
+        { id: 'inv-4', nameEnglish: 'Tea', nameArabic: 'شاي', category: 'Hot Drinks', costPrice: 8, sellingPrice: 20, stockQuantity: 80, lowStockThreshold: 10, favoriteItem: false, favoriteOrder: 99 },
+        { id: 'inv-5', nameEnglish: 'Chips', nameArabic: 'شيبس', category: 'Snacks', costPrice: 10, sellingPrice: 15, stockQuantity: 120, lowStockThreshold: 15, favoriteItem: true, favoriteOrder: 3 },
+        { id: 'inv-6', nameEnglish: 'Chocolate', nameArabic: 'شوكولاتة', category: 'Snacks', costPrice: 15, sellingPrice: 25, stockQuantity: 90, lowStockThreshold: 12, favoriteItem: false, favoriteOrder: 99 }
       ];
       for (const item of defaultInventory) {
         await this.put('inventory', item);

@@ -161,12 +161,12 @@ export class IndexedDBManager {
 
       // Seed default rooms
       const defaultRooms: Room[] = [
-        { id: 'room-1', name: 'Room 1', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
-        { id: 'room-2', name: 'Room 2', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
-        { id: 'room-3', name: 'Room 3', category: 'PS4', hourlyRate: 40, icon: 'Monitor', status: 'Available', color: '#22c55e' },
-        { id: 'room-4', name: 'Room 4', category: 'PS4', hourlyRate: 40, icon: 'Monitor', status: 'Available', color: '#22c55e' },
-        { id: 'room-5', name: 'Room 5', category: 'VIP', hourlyRate: 100, icon: 'Crown', status: 'Available', color: '#22c55e' },
-        { id: 'room-6', name: 'Room 6', category: 'Standard', hourlyRate: 30, icon: 'Sofa', status: 'Available', color: '#22c55e' }
+        { id: 'room-1', name: 'غرفة 1', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
+        { id: 'room-2', name: 'غرفة 2', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
+        { id: 'room-3', name: 'غرفة 3', category: 'PS4', hourlyRate: 40, icon: 'Monitor', status: 'Available', color: '#22c55e' },
+        { id: 'room-4', name: 'غرفة 4', category: 'PS4', hourlyRate: 40, icon: 'Monitor', status: 'Available', color: '#22c55e' },
+        { id: 'room-5', name: 'غرفة 5', category: 'VIP', hourlyRate: 100, icon: 'Crown', status: 'Available', color: '#22c55e' },
+        { id: 'room-6', name: 'غرفة 6', category: 'Standard', hourlyRate: 30, icon: 'Sofa', status: 'Available', color: '#22c55e' }
       ];
       if (isDemoHost()) {
         defaultRooms.forEach((r, i) => { r.name = `غرفة ${i + 1}`; });

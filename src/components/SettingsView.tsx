@@ -247,7 +247,7 @@ export const SettingsView: React.FC = () => {
               <div className="flex-1">
                 <label className="mb-1 block text-xs font-semibold text-zinc-400">{t('hourlyRate')}</label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-mono">$</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-mono">EGP</span>
                   <input
                     type="number"
                     step="0.01"
@@ -255,7 +255,7 @@ export const SettingsView: React.FC = () => {
                     required
                     value={bulkRateVal || ''}
                     onChange={(e) => setBulkRateVal(parseFloat(e.target.value) || 0)}
-                    className="w-full rounded-lg bg-zinc-950 px-8 py-2 text-xs font-bold text-white border border-zinc-850 focus:outline-none"
+                    className="w-full rounded-lg bg-zinc-950 pl-11 pr-2 py-2 text-xs font-bold text-white border border-zinc-850 focus:outline-none"
                   />
                 </div>
               </div>

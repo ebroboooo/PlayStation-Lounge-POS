@@ -123,7 +123,7 @@ export const InventoryView: React.FC = () => {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-xl font-extrabold text-white leading-tight">{t('inventory')}</h2>
-          <p className="text-xs text-zinc-400">Add, edit, delete and rank lounge snacks and drinks.</p>
+          <p className="text-xs text-zinc-400">{language === 'ar' ? 'أضف وعدّل وامسح ورتّب أكل ومشروبات الصالة.' : 'Add, edit, delete and rank lounge snacks and drinks.'}</p>
         </div>
         <button
           onClick={() => setShowAddForm(true)}
@@ -257,13 +257,13 @@ export const InventoryView: React.FC = () => {
                           <button
                             onClick={() => moveFavorite(item, 'up')}
                             className="p-0.5 rounded hover:bg-zinc-800 text-zinc-400 cursor-pointer"
-                          >
+                           title={language === 'ar' ? 'فوق' : 'Move up'} aria-label={language === 'ar' ? 'فوق' : 'Move up'}>
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => moveFavorite(item, 'down')}
                             className="p-0.5 rounded hover:bg-zinc-800 text-zinc-400 cursor-pointer"
-                          >
+                           title={language === 'ar' ? 'تحت' : 'Move down'} aria-label={language === 'ar' ? 'تحت' : 'Move down'}>
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
                         </div>
@@ -277,16 +277,26 @@ export const InventoryView: React.FC = () => {
                       <button
                         onClick={() => setEditingItem(item)}
                         className="rounded-lg border border-zinc-850 bg-zinc-950 p-1.5 text-zinc-400 hover:text-white cursor-pointer hover:border-zinc-700 transition-colors"
-                      >
+                       title={language === 'ar' ? 'تعديل الصنف' : 'Edit item'} aria-label={language === 'ar' ? 'تعديل الصنف' : 'Edit item'}>
                         <Edit3 className="h-4 w-4" />
                       </button>
-                      <button
-                        onClick={() => canDelete && deleteInventoryItem(item.id)}
-                        disabled={!canDelete}
-                        className="rounded-lg border border-zinc-850 bg-zinc-950 p-1.5 text-zinc-500 hover:text-rose-500 disabled:opacity-30 disabled:cursor-not-allowed hover:border-rose-500/20 cursor-pointer transition-colors"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {canDelete ? (
+                        <button
+                          onClick={() => deleteInventoryItem(item.id)}
+                          title={language === 'ar' ? 'حذف الصنف' : 'Delete item'}
+                          aria-label={language === 'ar' ? 'حذف الصنف' : 'Delete item'}
+                          className="rounded-lg border border-zinc-850 bg-zinc-950 p-1.5 text-zinc-500 hover:text-rose-500 hover:border-rose-500/20 cursor-pointer transition-colors"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      ) : (
+                        <span
+                          title={language === 'ar' ? 'حذف الأصناف للمدير فقط' : 'Only the manager can delete items'}
+                          className="inline-flex items-center rounded-lg border border-zinc-850 bg-zinc-950 p-1.5 text-zinc-700"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </span>
+                      )}
                     </div>
                   </td>
                 </tr>

@@ -34,7 +34,7 @@ export const SettingsView: React.FC = () => {
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
   const [bulkSuccessMsg, setBulkSuccessMsg] = useState('');
   const [backupSuccessMsg, setBackupSuccessMsg] = useState('');
-  const [pendingImport, setPendingImport] = useState<{ text: string; rooms: number; inventory: number; receipts: number; sessions: number } | null>(null);
+  const [pendingImport, setPendingImport] = useState<{ text: string; rooms: number; inventory: number; receipts: number; sessions: number; customers: number } | null>(null);
 
   // Change password state
   const [oldPw, setOldPw] = useState('');
@@ -127,7 +127,7 @@ export const SettingsView: React.FC = () => {
       {/* View Header */}
       <div>
         <h2 className="text-xl font-extrabold text-white leading-tight">{t('settings')}</h2>
-        <p className="text-xs text-zinc-400">Configure business rules, status colors, thermal printing options, and database recovery.</p>
+        <p className="text-xs text-zinc-400">{language === 'ar' ? 'ظبط قواعد الشغل وألوان الحالة والطباعة الحرارية والنسخ الاحتياطي.' : 'Configure business rules, status colors, thermal printing options, and database recovery.'}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -377,7 +377,7 @@ export const SettingsView: React.FC = () => {
                     </div>
                   ))
                 ) : (
-                  <div className="text-center text-zinc-600 text-xs py-4">No backups saved</div>
+                  <div className="text-center text-zinc-600 text-xs py-4">{language === 'ar' ? 'مفيش نسخ محفوظة' : 'No backups saved'}</div>
                 )}
               </div>
             </div>
@@ -395,11 +395,12 @@ export const SettingsView: React.FC = () => {
             </h3>
             <p className="mt-2 text-sm leading-7 text-zinc-300">
               {language === 'ar'
-                ? 'الاستعادة هتمسح كل البيانات اللي على الجهاز دلوقتي (الغرف، الأصناف، الفواتير، حسابات العملاء) وتستبدلها باللي في الملف. مفيش رجوع في الخطوة دي.'
-                : 'Restoring wipes everything on this device right now (rooms, items, receipts, customer tabs) and replaces it with the file. This cannot be undone.'}
+                ? 'الاستعادة بتستبدل كل اللي على الجهاز دلوقتي (الغرف، الأصناف، الفواتير، حسابات العملاء ومديونياتهم، والمناوبة المفتوحة) باللي في الملف. بنحفظ نسخة من البيانات الحالية على الجهاز الأول، فلو الملف غلط مش هتضيع.'
+                : 'Restoring replaces everything on this device right now (rooms, items, receipts, customer tabs and their debts, the open shift) with what is in the file. A copy of the current data is saved on this device first, so a bad file does not lose it.'}
             </p>
             <div className="mt-3 space-y-1 rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-400">
               <div className="flex justify-between"><span>{language === 'ar' ? 'غرف' : 'Rooms'}</span><span className="font-bold text-zinc-200">{pendingImport.rooms}</span></div>
+              <div className="flex justify-between"><span>{language === 'ar' ? 'حسابات عملاء' : 'Customer tabs'}</span><span className="font-bold text-zinc-200">{pendingImport.customers ?? 0}</span></div>
               <div className="flex justify-between"><span>{language === 'ar' ? 'أصناف' : 'Items'}</span><span className="font-bold text-zinc-200">{pendingImport.inventory}</span></div>
               <div className="flex justify-between"><span>{language === 'ar' ? 'فواتير' : 'Receipts'}</span><span className="font-bold text-zinc-200">{pendingImport.receipts}</span></div>
               <div className="flex justify-between"><span>{language === 'ar' ? 'جلسات' : 'Sessions'}</span><span className="font-bold text-zinc-200">{pendingImport.sessions}</span></div>

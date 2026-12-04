@@ -4,6 +4,7 @@ import { useTranslation } from '../context/TranslationContext';
 import { Landmark, ArrowRightLeft, Sparkles, Printer } from 'lucide-react';
 import { ShiftReport } from '../types';
 import { ReportService } from '../services/ReportService';
+import { money, currencyLabel } from '../utils/money';
 
 interface ShiftModalProps {
   onClose: () => void;
@@ -79,7 +80,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                 {t('openingCash')}
               </label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-mono">EGP</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-mono">{currencyLabel()}</span>
                 <input
                   type="number"
                   step="0.01"
@@ -136,11 +137,11 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
             <div className="grid grid-cols-2 gap-3 mb-6">
               <div className="rounded-xl bg-zinc-900 p-4 border border-zinc-800">
                 <p className="text-[10px] uppercase font-bold text-zinc-500 mb-1">{t('openingCash')}</p>
-                <p className="text-lg font-extrabold text-white font-mono">EGP {currentShift.openingCash.toFixed(2)}</p>
+                <p className="text-lg font-extrabold text-white font-mono">{money(currentShift.openingCash.toFixed(2))}</p>
               </div>
               <div className="rounded-xl bg-zinc-900 p-4 border border-zinc-800">
                 <p className="text-[10px] uppercase font-bold text-zinc-500 mb-1">{t('expectedCash')}</p>
-                <p className="text-lg font-extrabold text-blue-400 font-mono">EGP {tempExpected.toFixed(2)}</p>
+                <p className="text-lg font-extrabold text-blue-400 font-mono">{money(tempExpected.toFixed(2))}</p>
               </div>
             </div>
 
@@ -150,7 +151,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                 {t('actualCash')}
               </label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-mono">EGP</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-mono">{currencyLabel()}</span>
                 <input
                   type="number"
                   step="0.01"
@@ -174,7 +175,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                       ? 'text-blue-400' 
                       : 'text-rose-400'
                 }`}>
-                  {tempDiff >= 0 ? `+EGP ${tempDiff.toFixed(2)}` : `-EGP ${Math.abs(tempDiff).toFixed(2)}`}
+                  {tempDiff >= 0 ? `+${money(tempDiff.toFixed(2))}` : `-${money(Math.abs(tempDiff).toFixed(2))}`}
                 </span>
               </div>
             </div>
@@ -223,11 +224,11 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
               <div className="space-y-2 border-b border-zinc-850 pb-3">
                 <div className="flex justify-between">
                   <span>Opening Cash:</span>
-                  <span className="text-white">EGP {summaryReport.openingCash.toFixed(2)}</span>
+                  <span className="text-white">{money(summaryReport.openingCash.toFixed(2))}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Shift Revenue:</span>
-                  <span className="text-white">EGP {summaryReport.revenue.toFixed(2)}</span>
+                  <span className="text-white">{money(summaryReport.revenue.toFixed(2))}</span>
                 </div>
               </div>
 
@@ -235,31 +236,31 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                 <p className="text-[10px] text-zinc-500 font-semibold uppercase tracking-wider">Payment Breakdown</p>
                 <div className="flex justify-between text-zinc-400">
                   <span>- Cash:</span>
-                  <span>EGP {summaryReport.paymentBreakdown.cash.toFixed(2)}</span>
+                  <span>{money(summaryReport.paymentBreakdown.cash.toFixed(2))}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
                   <span>- Card:</span>
-                  <span>EGP {summaryReport.paymentBreakdown.card.toFixed(2)}</span>
+                  <span>{money(summaryReport.paymentBreakdown.card.toFixed(2))}</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
                   <span>- Wallet:</span>
-                  <span>EGP {summaryReport.paymentBreakdown.wallet.toFixed(2)}</span>
+                  <span>{money(summaryReport.paymentBreakdown.wallet.toFixed(2))}</span>
                 </div>
               </div>
 
               <div className="space-y-2 pt-1">
                 <div className="flex justify-between font-bold">
                   <span>Expected Drawer Cash:</span>
-                  <span className="text-blue-400">EGP {summaryReport.expectedCash.toFixed(2)}</span>
+                  <span className="text-blue-400">{money(summaryReport.expectedCash.toFixed(2))}</span>
                 </div>
                 <div className="flex justify-between font-bold">
                   <span>Actual Counted Cash:</span>
-                  <span className="text-white">EGP {summaryReport.actualCash.toFixed(2)}</span>
+                  <span className="text-white">{money(summaryReport.actualCash.toFixed(2))}</span>
                 </div>
                 <div className="flex justify-between border-t border-zinc-850 pt-2 font-bold text-sm">
                   <span>Discrepancy:</span>
                   <span className={summaryReport.difference === 0 ? 'text-emerald-400' : summaryReport.difference > 0 ? 'text-blue-400' : 'text-rose-500'}>
-                    EGP {summaryReport.difference.toFixed(2)}
+                    {money(summaryReport.difference.toFixed(2))}
                   </span>
                 </div>
               </div>

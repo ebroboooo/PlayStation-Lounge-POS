@@ -1,0 +1,133 @@
+import { IndexedDBManager } from '../db/db';
+import { InventoryRepository } from '../repositories/InventoryRepository';
+import { RoomRepository } from '../repositories/RoomRepository';
+import { ReceiptRepository } from '../repositories/ReceiptRepository';
+import { SessionRepository } from '../repositories/SessionRepository';
+import { SessionService } from './SessionService';
+import { PaymentMethod, Receipt, SessionItem } from '../types';
+
+const SEED_FLAG = 'demo_seed_v3';
+
+// Small deterministic random generator so the demo always looks the same
+const makeRandom = (seed: number) => () => {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const CUSTOMERS = ['أحمد', 'محمد', 'عمر', 'يوسف', 'كريم', 'مصطفى', 'محمود', 'حسن', 'علي', 'إبراهيم', 'طارق', 'ياسين'];
+
+export async function seedDemoData(): Promise<void> {
+  if (localStorage.getItem(SEED_FLAG)) return;
+
+  // Start from a clean slate so old saved demo data cannot clash
+  for (const store of ['settings', 'rooms', 'sessions', 'inventory', 'receipts', 'audit_logs', 'backups']) {
+    await IndexedDBManager.clear(store);
+  }
+  await IndexedDBManager.initializeSeedData();
+
+  const rand = makeRandom(20261204);
+  const rooms = await RoomRepository.getAll();
+  const inventory = await InventoryRepository.getAll();
+  const now = Date.now();
+  const minute = 60000;
+  const year = new Date().getFullYear();
+
+  // Past receipts: busy lounge over the last two weeks
+  const receipts: Receipt[] = [];
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const minutesSinceMidnight = Math.floor((now - startOfToday.getTime()) / minute);
+
+  const addReceipt = (endTs: number) => {
+    const room = rooms[Math.floor(rand() * rooms.length)];
+    const durationMin = 30 + Math.floor(rand() * 11) * 15; // 30 to 180 min
+    const hours = durationMin / 60;
+    const roomCharges = Number((hours * room.hourlyRate).toFixed(2));
+    const items: SessionItem[] = [];
+    const itemCount = Math.floor(rand() * 4); // 0 to 3 different items
+    const pool = [...inventory].sort(() => rand() - 0.5).slice(0, itemCount);
+    for (const inv of pool) {
+      items.push({
+        itemId: inv.id,
+        nameEnglish: inv.nameEnglish,
+        nameArabic: inv.nameArabic,
+        quantity: 1 + Math.floor(rand() * 3),
+        sellingPrice: inv.sellingPrice,
+        costPrice: inv.costPrice
+      });
+    }
+    const itemCharges = items.reduce((s, i) => s + i.quantity * i.sellingPrice, 0);
+    const hasDiscount = rand() < 0.12;
+    const discountAmount = hasDiscount ? 10 : 0;
+    const total = Math.max(0, roomCharges + itemCharges - discountAmount);
+    const p = rand();
+    const paymentMethod: PaymentMethod = p < 0.62 ? 'cash' : p < 0.9 ? 'wallet' : 'card';
+    receipts.push({
+      receiptNumber: '',
+      roomName: room.name,
+      customerName: CUSTOMERS[Math.floor(rand() * CUSTOMERS.length)],
+      startTime: endTs - durationMin * minute,
+      endTime: endTs,
+      duration: durationMin * 60,
+      roomCharges,
+      itemCharges: Number(itemCharges.toFixed(2)),
+      items,
+      discountValue: discountAmount,
+      discountType: 'fixed',
+      discountAmount,
+      total: Number(total.toFixed(2)),
+      paymentMethod,
+      timestamp: endTs
+    });
+  };
+
+  // Today: sessions that already finished before now
+  const todayCount = 11;
+  const spread = Math.max(60, Math.min(minutesSinceMidnight - 10, 9 * 60));
+  for (let i = 0; i < todayCount; i++) {
+    addReceipt(now - (25 + Math.floor((i / todayCount) * (spread - 25))) * minute);
+  }
+  // Previous days
+  for (let d = 1; d <= 14; d++) {
+    const dayStart = startOfToday.getTime() - d * 86400000;
+    const monthStart = new Date(startOfToday.getFullYear(), startOfToday.getMonth(), 1).getTime();
+    // Keep the weekly total above the monthly one when the week spills into last month
+    const dayCount = dayStart < monthStart ? (d <= 6 ? 2 : 14) : 12 + Math.floor(rand() * 8);
+    for (let i = 0; i < dayCount; i++) {
+      const base = startOfToday.getTime() - (d - 1) * 86400000;
+      addReceipt(base - (60 + Math.floor(rand() * 10 * 60)) * minute);
+    }
+  }
+  receipts.sort((a, b) => a.timestamp - b.timestamp);
+  receipts.forEach((r, i) => {
+    r.receiptNumber = `V30-${year}-${String(i + 1).padStart(6, '0')}`;
+  });
+  for (const r of receipts) await ReceiptRepository.save(r);
+
+  // Live sessions
+  const live: { room: string; who: string; mins: number; limit?: number; items: [string, number][] }[] = [
+    { room: 'room-1', who: 'أحمد', mins: 95, items: [['inv-1', 2], ['inv-5', 1]] },
+    { room: 'room-2', who: 'عمر', mins: 48, items: [['inv-3', 1]] },
+    { room: 'room-3', who: 'يوسف', mins: 38, limit: 60, items: [['inv-2', 2]] },
+    { room: 'room-5', who: 'كريم', mins: 130, items: [['inv-2', 3], ['inv-6', 2], ['inv-1', 2]] },
+    { room: 'room-7', who: 'مصطفى', mins: 52, limit: 120, items: [['inv-4', 2], ['inv-5', 2]] }
+  ];
+  for (const l of live) {
+    try {
+      const s = await SessionService.startSession(l.room, l.who, l.limit, 'admin');
+      for (const [iid, q] of l.items) await SessionService.addSessionItem(s.id, iid, q, 'admin');
+      const saved = await SessionRepository.getById(s.id);
+      if (saved) await SessionRepository.save({ ...saved, startTime: now - l.mins * minute });
+    } catch (err) {
+      console.error('Demo session failed', err);
+    }
+  }
+
+  // Shift already open since the morning
+  const openTime = Math.max(startOfToday.getTime() + 10 * 3600000, now - 9 * 3600000);
+  localStorage.setItem('v30_pos_shift', JSON.stringify({ isOpen: true, openingCash: 500, openTime: Math.min(openTime, now - 60 * minute) }));
+  localStorage.setItem(SEED_FLAG, '1');
+}

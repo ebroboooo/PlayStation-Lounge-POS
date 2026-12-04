@@ -14,7 +14,7 @@ import { RefreshCw } from 'lucide-react';
 import { trackScreen } from './utils/errorReport';
 import { LoginScreen } from './components/LoginScreen';
 import { DemoExpiredScreen } from './components/DemoExpiredScreen';
-import { LoginSession, readSession, writeSession } from './services/LoginService';
+import { LoginSession, readSession, writeSession, demoExpiredNow } from './services/LoginService';
 import { useDemoClock } from './utils/demoClock';
 
 const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
@@ -104,6 +104,10 @@ function App() {
   useEffect(() => {
     if (session) setRole(session.role);
   }, [session, setRole]);
+
+  // A demo that ran out blocks the whole app, login form included, so logging out
+  // and back in with the printed credentials cannot unlock it again.
+  if (demoExpiredNow()) return <DemoExpiredScreen />;
 
   if (!session) {
     return (

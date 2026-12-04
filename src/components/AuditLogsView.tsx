@@ -31,7 +31,7 @@ export const AuditLogsView: React.FC = () => {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-xl font-extrabold text-white leading-tight">{t('auditLogs')}</h2>
-          <p className="text-xs text-zinc-400">Security audit history tracking session actions, settings updates, and pricing modifications.</p>
+          <p className="text-xs text-zinc-400">{language === 'ar' ? 'سجل بكل حركة: الجلسات وتغيير الإعدادات والأسعار.' : 'Security audit history tracking session actions, settings updates, and pricing modifications.'}</p>
         </div>
       </div>
 

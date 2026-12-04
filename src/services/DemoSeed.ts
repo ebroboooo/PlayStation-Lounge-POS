@@ -20,6 +20,12 @@ const makeRandom = (seed: number) => () => {
 
 const CUSTOMERS = ['أحمد', 'محمد', 'عمر', 'يوسف', 'كريم', 'مصطفى', 'محمود', 'حسن', 'علي', 'إبراهيم', 'طارق', 'ياسين'];
 
+/** Wipes the browser's demo data and seeds it again, so every visitor starts clean. */
+export async function resetDemoData(): Promise<void> {
+  localStorage.removeItem(SEED_FLAG);
+  await seedDemoData();
+}
+
 export async function seedDemoData(): Promise<void> {
   if (localStorage.getItem(SEED_FLAG)) return;
 

@@ -78,9 +78,9 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [backups, setBackups] = useState<Backup[]>([]);
   const [settings, setSettings] = useState<SystemSettings>({
-    businessName: 'Villa 30 PlayStation Lounge',
-    currency: 'USD',
-    receiptFooter: 'Thank you for playing at Villa 30! Visit us again soon.',
+    businessName: 'PlayStation Lounge',
+    currency: 'EGP',
+    receiptFooter: 'Thank you for playing with us! Visit us again soon.',
     language: 'en',
     theme: 'dark',
     printWidth: '80mm',
@@ -96,6 +96,26 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         await IndexedDBManager.getDB();
         await IndexedDBManager.initializeSeedData();
+
+        // Hosted demo only: start with an open shift and a few live sessions
+        if (window.location.hostname.endsWith('vercel.app') && !localStorage.getItem('demo_seeded')) {
+          localStorage.setItem('demo_seeded', '1');
+          const demoShift: ShiftState = { isOpen: true, openingCash: 500, openTime: Date.now() - 3 * 3600 * 1000 };
+          localStorage.setItem('v30_pos_shift', JSON.stringify(demoShift));
+          const demo: [string, string, number, [string, number][]][] = [
+            ['room-1', 'Ahmed', 95, [['inv-1', 2], ['inv-5', 1]]],
+            ['room-2', 'Omar', 48, [['inv-3', 1]]],
+            ['room-5', 'Karim', 130, [['inv-2', 3], ['inv-6', 2]]],
+            ['room-3', 'Youssef', 22, []]
+          ];
+          for (const [rid, who, mins, items] of demo) {
+            const s = await SessionService.startSession(rid, who, undefined, 'admin');
+            for (const [iid, q] of items) await SessionService.addSessionItem(s.id, iid, q, 'admin');
+            const saved = await SessionRepository.getById(s.id);
+            if (saved) await SessionRepository.save({ ...saved, startTime: Date.now() - mins * 60000 });
+          }
+        }
+
         
         // Load settings, rooms, inventory, receipts, logs, backups
         const dbSettings = await SettingRepository.getSettings();
@@ -175,7 +195,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setCurrentShift(newShift);
     localStorage.setItem('v30_pos_shift', JSON.stringify(newShift));
-    await AuditLogRepository.log(role, 'Open Shift', `Opened new shift with $${openingCash} opening cash.`);
+    await AuditLogRepository.log(role, 'Open Shift', `Opened new shift with EGP ${openingCash} opening cash.`);
     await refreshLogs();
   };
 
@@ -188,7 +208,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await AuditLogRepository.log(
       role,
       'Close Shift',
-      `Closed shift. Expected Cash: $${report.expectedCash}, Actual Cash: $${report.actualCash}, Diff: $${report.difference}`
+      `Closed shift. Expected Cash: EGP ${report.expectedCash}, Actual Cash: EGP ${report.actualCash}, Diff: EGP ${report.difference}`
     );
 
     // Reset shift
@@ -331,7 +351,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await AuditLogRepository.log(
       role,
       'End Session',
-      `Completed session for ${room.name}. Receipt: ${receiptNumber}. Payment: ${paymentMethod.toUpperCase()}. Total: $${receipt.total}`
+      `Completed session for ${room.name}. Receipt: ${receiptNumber}. Payment: ${paymentMethod.toUpperCase()}. Total: EGP ${receipt.total}`
     );
 
     // Refresh state lists
@@ -355,7 +375,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     await RoomRepository.save(room);
     await refreshRooms();
-    await AuditLogRepository.log(role, 'Edit Pricing', `Modified configurations for ${room.name} (${room.category}). Rate: $${room.hourlyRate}/hr.`);
+    await AuditLogRepository.log(role, 'Edit Pricing', `Modified configurations for ${room.name} (${room.category}). Rate: EGP ${room.hourlyRate}/hr.`);
     await refreshLogs();
   };
 
@@ -363,7 +383,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     assertAdmin();
     await RoomRepository.save(room);
     await refreshRooms();
-    await AuditLogRepository.log(role, 'Edit Pricing', `Added room ${room.name} (${room.category}). Rate: $${room.hourlyRate}/hr.`);
+    await AuditLogRepository.log(role, 'Edit Pricing', `Added room ${room.name} (${room.category}). Rate: EGP ${room.hourlyRate}/hr.`);
     await refreshLogs();
   };
 
@@ -387,7 +407,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await RoomRepository.save(r);
     }
     await refreshRooms();
-    await AuditLogRepository.log(role, 'Edit Pricing', `Bulk applied hourly rate of $${rate}/hr to all rooms.`);
+    await AuditLogRepository.log(role, 'Edit Pricing', `Bulk applied hourly rate of EGP ${rate}/hr to all rooms.`);
     await refreshLogs();
   };
 

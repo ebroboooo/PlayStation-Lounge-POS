@@ -1,5 +1,5 @@
 import { getCurrentRole } from '../context/RoleContext';
-import { Session, Room, InventoryItem, DiscountType, SessionItem } from '../types';
+import { Session, DiscountType } from '../types';
 import { SessionRepository } from '../repositories/SessionRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { InventoryRepository } from '../repositories/InventoryRepository';

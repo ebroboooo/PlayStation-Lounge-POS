@@ -212,12 +212,12 @@ export const InventoryView: React.FC = () => {
 
                   {/* Cost Price */}
                   <td className="p-4 font-mono text-zinc-300">
-                    ${item.costPrice.toFixed(2)}
+                    EGP {item.costPrice.toFixed(2)}
                   </td>
 
                   {/* Selling Price */}
                   <td className="p-4 font-mono text-purple-400">
-                    ${item.sellingPrice.toFixed(2)}
+                    EGP {item.sellingPrice.toFixed(2)}
                   </td>
 
                   {/* Stock Quantity */}

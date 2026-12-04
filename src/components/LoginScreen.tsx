@@ -8,13 +8,54 @@ interface LoginScreenProps {
   onLogin: (session: LoginSession) => void;
 }
 
+const TEXT = {
+  ar: {
+    title: 'PlayStation Lounge',
+    subtitle: 'نظام كاشير الصالة · يشتغل من غير إنترنت',
+    manager: 'مدير',
+    cashier: 'كاشير',
+    username: 'اسم المستخدم',
+    password: 'كلمة المرور',
+    login: 'دخول',
+    or: 'أو',
+    demo: 'دخول تجريبي',
+    demoNote: 'بيانات جاهزة تشوف بيها النظام كله من غير أي إعداد.',
+    credentials: 'بيانات الدخول',
+    demoLength: 'الدخول التجريبي ١٠ دقايق، وبيبدأ من أول ما تدخل.',
+    demoFailed: 'مشكلة في تحضير البيانات التجريبية',
+    wrongUser: 'اسم المستخدم مش صح',
+    wrongPassword: 'كلمة المرور مش صح',
+    langToggle: 'English'
+  },
+  en: {
+    title: 'PlayStation Lounge',
+    subtitle: 'Lounge POS · works with no internet',
+    manager: 'Manager',
+    cashier: 'Cashier',
+    username: 'Username',
+    password: 'Password',
+    login: 'Log in',
+    or: 'or',
+    demo: 'Open the demo',
+    demoNote: 'Ready-made data so you can see the whole system with no setup.',
+    credentials: 'Sign-in details',
+    demoLength: 'The demo runs for 10 minutes, starting the moment you enter.',
+    demoFailed: 'Could not prepare the demo data',
+    wrongUser: 'Wrong username',
+    wrongPassword: 'Wrong password',
+    langToggle: 'العربية'
+  }
+};
+
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const { language, setLanguage } = useTranslation();
+  const t = TEXT[language];
   const [role, setRole] = useState<LoginRole>('admin');
   const [user, setUser] = useState('manager');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const demoAllowed = demoLimitApplies();
 
   const pickRole = (next: LoginRole) => {
     setRole(next);
@@ -30,20 +71,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
     try {
       const result = await verifyLogin(role, user, password);
       if (!result.ok) {
-        setError(
-          language === 'ar'
-            ? result.error === 'user'
-              ? 'اسم المستخدم مش صح'
-              : 'كلمة المرور مش صح'
-            : result.error === 'user'
-              ? 'Wrong username'
-              : 'Wrong password'
-        );
+        setError(result.error === 'user' ? t.wrongUser : t.wrongPassword);
         return;
       }
       onLogin({
         role,
-        name: role === 'admin' ? 'مدير' : 'كاشير',
+        name: role === 'admin' ? t.manager : t.cashier,
         mode: 'live',
         startedAt: Date.now()
       });
@@ -53,27 +86,29 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   };
 
   const handleDemo = async () => {
+    // The demo wipes this device. It only exists on the hosted demo build.
+    if (!demoAllowed) return;
     setBusy(true);
     setError('');
     try {
       await resetDemoData();
       startDemoClock();
-      onLogin({ role: 'admin', name: 'زيارة تجريبية', mode: 'demo', startedAt: Date.now() });
+      onLogin({ role: 'admin', name: language === 'ar' ? 'زيارة تجريبية' : 'Demo visitor', mode: 'demo', startedAt: Date.now() });
     } catch {
-      setError(language === 'ar' ? 'مشكلة في تحضير البيانات التجريبية' : 'Could not prepare the demo data');
+      setError(t.demoFailed);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div dir="rtl" lang="ar" className="flex min-h-screen items-center justify-center bg-zinc-950 p-4">
+    <div dir={language === 'ar' ? 'rtl' : 'ltr'} lang={language} className="flex min-h-screen items-center justify-center bg-zinc-950 p-4">
       <div className="w-full max-w-md">
         {/* Brand */}
         <div className="mb-6 text-center">
           <img src="/logo.svg" alt="" className="mx-auto mb-3 h-12 w-12" />
-          <h1 className="text-2xl font-extrabold text-white">اللوج بلايستيشن</h1>
-          <p className="text-xs text-zinc-400">نظام كاشير الصالة · يشتغل من غير إنترنت</p>
+          <h1 className="text-2xl font-extrabold text-white">{t.title}</h1>
+          <p className="text-xs text-zinc-400">{t.subtitle}</p>
         </div>
 
         <div className="glass-panel rounded-2xl border border-zinc-800 p-5">
@@ -84,74 +119,79 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                 key={r}
                 type="button"
                 onClick={() => pickRole(r)}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-bold transition-colors cursor-pointer ${
+                className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold transition-colors cursor-pointer ${
                   role === r ? 'bg-purple-600 text-white' : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                <ShieldCheck className="h-4 w-4" />
-                {r === 'admin' ? 'مدير' : 'كاشير'}
+                {r === 'admin' ? <ShieldCheck className="h-4 w-4" /> : <Gamepad2 className="h-4 w-4" />}
+                {r === 'admin' ? t.manager : t.cashier}
               </button>
             ))}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-zinc-400">اسم المستخدم</label>
+              <label className="mb-1 block text-xs font-semibold text-zinc-400">{t.username}</label>
               <input
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
                 autoComplete="username"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                dir="ltr"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-purple-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-zinc-400">كلمة المرور</label>
+              <label className="mb-1 block text-xs font-semibold text-zinc-400">{t.password}</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                dir="ltr"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-white focus:border-purple-500 focus:outline-none"
               />
             </div>
 
-            {error && <p className="text-xs font-semibold text-rose-400">{error}</p>}
+            {error && <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-400">{error}</p>}
 
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-800 py-3 text-sm font-bold text-white transition-colors hover:bg-zinc-700 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-800 py-3 text-sm font-bold text-white transition-colors hover:bg-zinc-700 disabled:opacity-50 cursor-pointer"
             >
               <LogIn className="h-4 w-4" />
-              دخول
+              {t.login}
             </button>
           </form>
 
-          <div className="my-4 flex items-center gap-2">
-            <span className="h-px flex-1 bg-zinc-800" />
-            <span className="text-xs text-zinc-500">أو</span>
-            <span className="h-px flex-1 bg-zinc-800" />
-          </div>
-
-          <button
-            type="button"
-            onClick={handleDemo}
-            disabled={busy}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-purple-600 py-3.5 text-base font-bold text-white transition-colors hover:bg-purple-500 disabled:opacity-50"
-          >
-            <Play className="h-5 w-5" />
-            دخول تجريبي
-          </button>
-          <p className="mt-2 text-center text-xs text-zinc-500">
-            بيانات جاهزة تشوف بيها النظام كله من غير أي إعداد.
-          </p>
+          {/* Demo entry only exists on the hosted demo. The offline copy never shows it,
+              because entering it wipes the lounge's real data. */}
+          {demoAllowed && (
+            <>
+              <div className="my-4 flex items-center gap-3">
+                <span className="h-px flex-1 bg-zinc-800" />
+                <span className="text-xs text-zinc-500">{t.or}</span>
+                <span className="h-px flex-1 bg-zinc-800" />
+              </div>
+              <button
+                type="button"
+                onClick={handleDemo}
+                disabled={busy}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-purple-600 py-3.5 text-base font-bold text-white transition-colors hover:bg-purple-500 disabled:opacity-50"
+              >
+                <Play className="h-5 w-5" />
+                {t.demo}
+              </button>
+              <p className="mt-2 text-center text-xs text-zinc-500">{t.demoNote}</p>
+            </>
+          )}
 
           {/* Credentials are printed here so nobody gets stuck */}
           <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-400">
-            <p className="mb-1 font-bold text-zinc-300">بيانات الدخول</p>
+            <p className="mb-1 font-bold text-zinc-300">{t.credentials}</p>
             {ACCOUNTS.map((a) => (
               <p key={a.role} className="flex items-center justify-between gap-2">
-                <span>{a.labelAr}</span>
+                <span>{language === 'ar' ? a.labelAr : a.labelEn}</span>
                 <span dir="ltr" className="font-mono text-zinc-300">
                   {a.user} / {a.password}
                 </span>
@@ -159,11 +199,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             ))}
           </div>
 
-          {demoLimitApplies() && (
-            <p className="mt-3 text-center text-xs text-amber-300/80">
-              الدخول التجريبي ١٠ دقايق، وبيبدأ من أول ما تدخل.
-            </p>
-          )}
+          {demoAllowed && <p className="mt-3 text-center text-xs text-amber-300/80">{t.demoLength}</p>}
         </div>
 
         <div className="mt-4 flex items-center justify-center gap-3">
@@ -172,7 +208,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-zinc-400 hover:text-white cursor-pointer"
           >
             <Globe className="h-4 w-4" />
-            {language === 'en' ? 'العربية' : 'English'}
+            {t.langToggle}
           </button>
           <span className="flex items-center gap-1.5 text-xs text-zinc-600">
             <Gamepad2 className="h-3.5 w-3.5" />

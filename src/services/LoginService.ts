@@ -65,6 +65,18 @@ export const resetDemoClock = (): void => {
 };
 
 /**
+ * True while a started demo is over its 10 minutes and still inside the 24 hour
+ * window. Used to shut the whole app (login included) until the window passes.
+ */
+export const demoExpiredNow = (): boolean => {
+  if (!demoLimitApplies()) return false;
+  const start = readDemoStart();
+  if (!start) return false;
+  const elapsed = Date.now() - start;
+  return elapsed >= DEMO_DURATION_MS && elapsed < DEMO_RESET_AFTER_MS;
+};
+
+/**
  * Checks a typed login.
  * The manager password is the one set in Settings once it exists; before that the
  * printed default is accepted and becomes the stored password.

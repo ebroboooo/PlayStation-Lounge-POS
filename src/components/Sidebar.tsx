@@ -10,11 +10,11 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
   const { t } = useTranslation();
-  const { role, canAccessAuditLogs, canChangeSettings } = useRole();
+  const { role, canAccessAuditLogs, canChangeSettings, canViewRevenue } = useRole();
 
   const menuItems = [
     { id: 'rooms', label: t('rooms'), icon: Gamepad2, show: true },
-    { id: 'dashboard', label: t('dashboard'), icon: LayoutGrid, show: true },
+    { id: 'dashboard', label: t('dashboard'), icon: LayoutGrid, show: canViewRevenue },
     { id: 'inventory', label: t('inventory'), icon: Package, show: true },
     { id: 'receipts', label: t('receipts'), icon: ReceiptText, show: true },
     { id: 'customers', label: t('customers'), icon: NotebookPen, show: true },
@@ -56,7 +56,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
         </div>
         <div>
           <p className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-            {t('switchRole')}
+            {t('currentRole')}
           </p>
           <h4 className="text-xs font-bold text-white">
             {role === 'admin' ? t('roleAdmin') : t('roleCashier')}

@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
-import { useRole } from '../context/RoleContext';
 import { SystemSettings } from '../types';
 import { AuthService } from '../services/AuthService';
 import { 
@@ -35,6 +34,7 @@ export const SettingsView: React.FC = () => {
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
   const [bulkSuccessMsg, setBulkSuccessMsg] = useState('');
   const [backupSuccessMsg, setBackupSuccessMsg] = useState('');
+  const [pendingImport, setPendingImport] = useState<{ text: string; rooms: number; inventory: number; receipts: number; sessions: number } | null>(null);
 
   // Change password state
   const [oldPw, setOldPw] = useState('');
@@ -85,10 +85,10 @@ export const SettingsView: React.FC = () => {
   };
 
   const exportNow = async () => {
-    await createManualBackup();
     const { BackupService } = await import('../services/BackupService');
-    const all = await BackupService.getAllBackups();
-    if (all[0]) triggerExportBackupFile(all[0].data, all[0].id);
+    await BackupService.exportToFile('admin');
+    setBackupSuccessMsg(language === 'ar' ? 'تم تنزيل ملف النسخة على الجهاز' : 'Backup file saved to this device');
+    setTimeout(() => setBackupSuccessMsg(''), 4000);
   };
 
   const triggerExportBackupFile = (backupDataStr: string, id: string) => {
@@ -109,11 +109,11 @@ export const SettingsView: React.FC = () => {
     reader.onload = async (event) => {
       try {
         const text = event.target?.result as string;
-        await importBackupFile(text);
-        setBackupSuccessMsg(t('restoreSuccess'));
-        setTimeout(() => setBackupSuccessMsg(''), 3000);
+        const { BackupService } = await import('../services/BackupService');
+        const info = BackupService.describeBackup(text);
+        setPendingImport({ text, ...info });
       } catch (err) {
-        alert('Failed to parse backup file: ' + (err as Error).message);
+        alert(language === 'ar' ? 'الملف مش نسخة احتياطية صحيحة: ' + (err as Error).message : 'This is not a valid backup file: ' + (err as Error).message);
       }
     };
     reader.readAsText(file);
@@ -386,6 +386,51 @@ export const SettingsView: React.FC = () => {
 
       </div>
 
+      {/* Restore confirmation: an import replaces everything on this device */}
+      {pendingImport && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-zinc-900 p-5 shadow-2xl">
+            <h3 className="text-lg font-bold text-white">
+              {language === 'ar' ? 'تحذير: استعادة نسخة احتياطية' : 'Warning: restore a backup'}
+            </h3>
+            <p className="mt-2 text-sm leading-7 text-zinc-300">
+              {language === 'ar'
+                ? 'الاستعادة هتمسح كل البيانات اللي على الجهاز دلوقتي (الغرف، الأصناف، الفواتير، حسابات العملاء) وتستبدلها باللي في الملف. مفيش رجوع في الخطوة دي.'
+                : 'Restoring wipes everything on this device right now (rooms, items, receipts, customer tabs) and replaces it with the file. This cannot be undone.'}
+            </p>
+            <div className="mt-3 space-y-1 rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-400">
+              <div className="flex justify-between"><span>{language === 'ar' ? 'غرف' : 'Rooms'}</span><span className="font-bold text-zinc-200">{pendingImport.rooms}</span></div>
+              <div className="flex justify-between"><span>{language === 'ar' ? 'أصناف' : 'Items'}</span><span className="font-bold text-zinc-200">{pendingImport.inventory}</span></div>
+              <div className="flex justify-between"><span>{language === 'ar' ? 'فواتير' : 'Receipts'}</span><span className="font-bold text-zinc-200">{pendingImport.receipts}</span></div>
+              <div className="flex justify-between"><span>{language === 'ar' ? 'جلسات' : 'Sessions'}</span><span className="font-bold text-zinc-200">{pendingImport.sessions}</span></div>
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button
+                onClick={() => setPendingImport(null)}
+                className="flex-1 cursor-pointer rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 text-xs font-bold text-zinc-300 hover:bg-zinc-800"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                onClick={async () => {
+                  const text = pendingImport.text;
+                  setPendingImport(null);
+                  try {
+                    await importBackupFile(text);
+                    setBackupSuccessMsg(t('restoreSuccess'));
+                    setTimeout(() => setBackupSuccessMsg(''), 3000);
+                  } catch (err) {
+                    alert((err as Error).message);
+                  }
+                }}
+                className="flex-1 cursor-pointer rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white hover:bg-rose-500"
+              >
+                {language === 'ar' ? 'امسح واستعيد' : 'Replace everything'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

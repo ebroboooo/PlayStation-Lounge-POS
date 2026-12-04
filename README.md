@@ -18,6 +18,12 @@ Modern offline-first PlayStation Lounge Management System for room control, inve
 - Windows offline package (runs on the lounge PC, no internet needed): [`offline-package/POS-offline-windows.zip`](offline-package/POS-offline-windows.zip). Unzip and run `START-POS.bat`. Note: the launcher has not been tested on a real Windows machine yet.
 - Data is stored in the browser on that PC, so keep regular backups.
 
+### Honest limits (read before you rely on it)
+
+- **Roles are client-side only.** The manager/cashier split (revenue hidden, no deletes, no shift close, discount capped at 10%) is enforced in the app's interface. Anyone with the browser devtools can switch the role to manager. That is acceptable for a lounge with a trusted team, but it is not security against someone who knows devtools. Real enforcement needs a server version with server-side login and database permissions.
+- **All data lives in that browser.** IndexedDB on the lounge PC. Clearing browser data, changing the address, or reinstalling the OS loses everything, so use the daily JSON backup in Settings.
+- **The offline zip has 11 files** (`app/` with 8 files, plus `START-POS.bat`, `serve.ps1`, `README.txt`). The launcher has not been tested on a real Windows machine yet.
+
 Need it set up or customized for your lounge? Fiverr: https://www.fiverr.com/ebram_sherif/build-a-pos-system-for-your-playstation-lounge-or-gaming-cafe
 
 ---

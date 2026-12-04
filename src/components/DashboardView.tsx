@@ -157,7 +157,7 @@ export const DashboardView: React.FC = () => {
         <div className="glass-panel rounded-2xl border border-zinc-800 p-5 flex items-center justify-between shadow-sm">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('revenueToday')}</p>
-            <h3 className="text-2xl font-extrabold text-emerald-400 font-mono">${dashboardStats.revenueToday.toFixed(2)}</h3>
+            <h3 className="text-2xl font-extrabold text-emerald-400 font-mono">EGP {dashboardStats.revenueToday.toFixed(2)}</h3>
           </div>
           <div className="rounded-xl bg-emerald-500/10 p-3 text-emerald-400">
             <DollarSign className="h-6 w-6" />
@@ -168,7 +168,7 @@ export const DashboardView: React.FC = () => {
         <div className="glass-panel rounded-2xl border border-zinc-800 p-5 flex items-center justify-between shadow-sm">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('revenueThisWeek')}</p>
-            <h3 className="text-2xl font-extrabold text-purple-400 font-mono">${dashboardStats.revenueThisWeek.toFixed(2)}</h3>
+            <h3 className="text-2xl font-extrabold text-purple-400 font-mono">EGP {dashboardStats.revenueThisWeek.toFixed(2)}</h3>
           </div>
           <div className="rounded-xl bg-purple-500/10 p-3 text-purple-400">
             <TrendingUp className="h-6 w-6" />
@@ -179,7 +179,7 @@ export const DashboardView: React.FC = () => {
         <div className="glass-panel rounded-2xl border border-zinc-800 p-5 flex items-center justify-between shadow-sm">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">{t('revenueThisMonth')}</p>
-            <h3 className="text-2xl font-extrabold text-amber-500 font-mono">${dashboardStats.revenueThisMonth.toFixed(2)}</h3>
+            <h3 className="text-2xl font-extrabold text-amber-500 font-mono">EGP {dashboardStats.revenueThisMonth.toFixed(2)}</h3>
           </div>
           <div className="rounded-xl bg-amber-500/10 p-3 text-amber-500">
             <TrendingUp className="h-6 w-6" />
@@ -211,7 +211,7 @@ export const DashboardView: React.FC = () => {
                     <div key={i} className="flex items-center gap-2">
                       <span className="h-3 w-3 rounded" style={{ backgroundColor: slice.color }}></span>
                       <span className="text-zinc-400">{t(slice.label.toLowerCase())}:</span>
-                      <span className="text-white font-mono">${slice.val.toFixed(2)}</span>
+                      <span className="text-white font-mono">EGP {slice.val.toFixed(2)}</span>
                     </div>
                   ))}
                 </div>
@@ -238,7 +238,7 @@ export const DashboardView: React.FC = () => {
                   <div key={room.roomName} className="space-y-1">
                     <div className="flex justify-between text-xs font-semibold">
                       <span className="text-zinc-300">{room.roomName} ({room.sessionCount} sessions)</span>
-                      <span className="text-white font-mono">${room.revenue.toFixed(2)}</span>
+                      <span className="text-white font-mono">EGP {room.revenue.toFixed(2)}</span>
                     </div>
                     <div className="h-3 w-full bg-zinc-950 rounded-full overflow-hidden border border-zinc-900">
                       <div 
@@ -281,7 +281,7 @@ export const DashboardView: React.FC = () => {
                         {language === 'ar' ? item.nameArabic : item.nameEnglish}
                       </td>
                       <td className="py-2 text-center text-zinc-400 font-mono">{item.quantity}</td>
-                      <td className="py-2 text-right text-purple-400 font-mono">${item.revenue.toFixed(2)}</td>
+                      <td className="py-2 text-right text-purple-400 font-mono">EGP {item.revenue.toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>

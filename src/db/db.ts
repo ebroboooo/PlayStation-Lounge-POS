@@ -179,7 +179,10 @@ export class IndexedDBManager {
         { id: 'inv-3', nameEnglish: 'Coffee', nameArabic: 'قهوة', category: 'Hot Drinks', costPrice: 15, sellingPrice: 30, stockQuantity: 50, lowStockThreshold: 10, favoriteItem: true, favoriteOrder: 2 },
         { id: 'inv-4', nameEnglish: 'Tea', nameArabic: 'شاي', category: 'Hot Drinks', costPrice: 8, sellingPrice: 20, stockQuantity: 80, lowStockThreshold: 10, favoriteItem: false, favoriteOrder: 99 },
         { id: 'inv-5', nameEnglish: 'Chips', nameArabic: 'شيبس', category: 'Snacks', costPrice: 10, sellingPrice: 15, stockQuantity: 120, lowStockThreshold: 15, favoriteItem: true, favoriteOrder: 3 },
-        { id: 'inv-6', nameEnglish: 'Chocolate', nameArabic: 'شوكولاتة', category: 'Snacks', costPrice: 15, sellingPrice: 25, stockQuantity: 90, lowStockThreshold: 12, favoriteItem: false, favoriteOrder: 99 }
+        { id: 'inv-6', nameEnglish: 'Chocolate', nameArabic: 'شوكولاتة', category: 'Snacks', costPrice: 15, sellingPrice: 25, stockQuantity: 90, lowStockThreshold: 12, favoriteItem: false, favoriteOrder: 99 },
+        { id: 'inv-7', nameEnglish: '7Up', nameArabic: 'سفن أب', category: 'Cold Drinks', costPrice: 10, sellingPrice: 15, stockQuantity: 100, lowStockThreshold: 15, favoriteItem: false, favoriteOrder: 99 },
+        { id: 'inv-8', nameEnglish: 'Indomie', nameArabic: 'اندومي', category: 'Snacks', costPrice: 8, sellingPrice: 15, stockQuantity: 60, lowStockThreshold: 10, favoriteItem: false, favoriteOrder: 99 },
+        { id: 'inv-9', nameEnglish: 'Energy Drink', nameArabic: 'مشروب طاقة', category: 'Cold Drinks', costPrice: 20, sellingPrice: 35, stockQuantity: 40, lowStockThreshold: 8, favoriteItem: false, favoriteOrder: 99 }
       ];
       for (const item of defaultInventory) {
         await this.put('inventory', item);

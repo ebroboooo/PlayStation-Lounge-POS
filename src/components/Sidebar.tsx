@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '../context/TranslationContext';
 import { useRole } from '../context/RoleContext';
-import { LayoutGrid, Gamepad2, Package, Receipt, History, Settings, User } from 'lucide-react';
+import { LayoutGrid, Gamepad2, Package, ReceiptText, History, Settings, User } from 'lucide-react';
 
 interface SidebarProps {
   activeTab: string;
@@ -16,7 +16,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
     { id: 'rooms', label: t('rooms'), icon: Gamepad2, show: true },
     { id: 'dashboard', label: t('dashboard'), icon: LayoutGrid, show: true },
     { id: 'inventory', label: t('inventory'), icon: Package, show: true },
-    { id: 'receipts', label: t('receipts'), icon: Receipt, show: true },
+    { id: 'receipts', label: t('receipts'), icon: ReceiptText, show: true },
     { id: 'auditLogs', label: t('auditLogs'), icon: History, show: canAccessAuditLogs },
     { id: 'settings', label: t('settings'), icon: Settings, show: canChangeSettings },
   ];

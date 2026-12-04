@@ -9,6 +9,7 @@ import {
   Trash2, Upload, Download, Sparkles, Check, 
   X, AlertTriangle, ShieldCheck 
 } from 'lucide-react';
+import { currencyLabel } from '../utils/money';
 
 export const SettingsView: React.FC = () => {
   const { 
@@ -247,7 +248,7 @@ export const SettingsView: React.FC = () => {
               <div className="flex-1">
                 <label className="mb-1 block text-xs font-semibold text-zinc-400">{t('hourlyRate')}</label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-mono">EGP</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-mono">{currencyLabel()}</span>
                   <input
                     type="number"
                     step="0.01"

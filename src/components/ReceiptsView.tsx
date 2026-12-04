@@ -96,7 +96,7 @@ export const ReceiptsView: React.FC = () => {
                   </div>
 
                   <span className="text-sm font-extrabold text-purple-400 font-mono">
-                    ${rcpt.total.toFixed(2)}
+                    EGP {rcpt.total.toFixed(2)}
                   </span>
                 </button>
               );
@@ -157,7 +157,7 @@ export const ReceiptsView: React.FC = () => {
                     {selectedReceipt.items.map(item => (
                       <div key={item.itemId} className="flex justify-between text-[11px]">
                         <span>{item.quantity}x {language === 'ar' ? item.nameArabic : item.nameEnglish}</span>
-                        <span>${(item.quantity * item.sellingPrice).toFixed(2)}</span>
+                        <span>EGP {(item.quantity * item.sellingPrice).toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
@@ -168,21 +168,21 @@ export const ReceiptsView: React.FC = () => {
               <div className="space-y-1.5 pt-1">
                 <div className="flex justify-between text-[11px]">
                   <span>Room Charges:</span>
-                  <span>${selectedReceipt.roomCharges.toFixed(2)}</span>
+                  <span>EGP {selectedReceipt.roomCharges.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-[11px]">
                   <span>Item Charges:</span>
-                  <span>${selectedReceipt.itemCharges.toFixed(2)}</span>
+                  <span>EGP {selectedReceipt.itemCharges.toFixed(2)}</span>
                 </div>
                 {selectedReceipt.discountAmount > 0 && (
                   <div className="flex justify-between text-[11px] text-rose-400">
                     <span>Discount:</span>
-                    <span>-${selectedReceipt.discountAmount.toFixed(2)}</span>
+                    <span>-EGP {selectedReceipt.discountAmount.toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold border-t border-zinc-900 pt-2 text-white">
                   <span>Grand Total:</span>
-                  <span className="text-purple-400">${selectedReceipt.total.toFixed(2)}</span>
+                  <span className="text-purple-400">EGP {selectedReceipt.total.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-zinc-400">
                   <span>Paid Channel:</span>
@@ -253,7 +253,7 @@ export const ReceiptsView: React.FC = () => {
                       <tr key={item.itemId}>
                         <td>{language === 'ar' ? item.nameArabic : item.nameEnglish}</td>
                         <td className="text-center">{item.quantity}</td>
-                        <td className="text-right">${(item.quantity * item.sellingPrice).toFixed(2)}</td>
+                        <td className="text-right">EGP {(item.quantity * item.sellingPrice).toFixed(2)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -264,21 +264,21 @@ export const ReceiptsView: React.FC = () => {
             <div className="border-t border-dashed border-black pt-2 space-y-1">
               <div className="flex justify-between">
                 <span>Room Charges:</span>
-                <span>${selectedReceipt.roomCharges.toFixed(2)}</span>
+                <span>EGP {selectedReceipt.roomCharges.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Item Charges:</span>
-                <span>${selectedReceipt.itemCharges.toFixed(2)}</span>
+                <span>EGP {selectedReceipt.itemCharges.toFixed(2)}</span>
               </div>
               {selectedReceipt.discountAmount > 0 && (
                 <div className="flex justify-between font-bold">
                   <span>Discount:</span>
-                  <span>-${selectedReceipt.discountAmount.toFixed(2)}</span>
+                  <span>-EGP {selectedReceipt.discountAmount.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold border-t border-dashed border-black pt-1">
                 <span>Total Due:</span>
-                <span>${selectedReceipt.total.toFixed(2)}</span>
+                <span>EGP {selectedReceipt.total.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Payment Method:</span>
@@ -288,7 +288,7 @@ export const ReceiptsView: React.FC = () => {
 
             <div className="border-t border-dashed border-black pt-4 text-center text-[10px]">
               <p>{settings.receiptFooter}</p>
-              <p>Villa 30 PlayStation Lounge POS</p>
+              <p>PlayStation Lounge POS</p>
             </div>
           </div>
         </div>

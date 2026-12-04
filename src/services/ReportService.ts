@@ -63,7 +63,9 @@ export class ReportService {
       r => r.status === 'Active' || r.status === 'Paused'
     ).length;
 
-    const todayMs = this.startOfDay(now);
+    // "Today" follows the open shift: a lounge that works past midnight must not
+    // watch its takings drop to zero at 00:00 while the same shift is still open.
+    const todayMs = this.revenueWindowStart(now);
     const weekMs = this.startOfWeek(now);
     const monthMs = this.startOfMonth(now);
 
@@ -89,6 +91,23 @@ export class ReportService {
       revenueThisWeek: Number(revenueThisWeek.toFixed(2)),
       revenueThisMonth: Number(revenueThisMonth.toFixed(2))
     };
+  }
+
+  /** Start of the revenue window: the open shift's start, or midnight when no shift is open. */
+  private static revenueWindowStart(now: Date): number {
+    try {
+      const raw = localStorage.getItem('v30_pos_shift');
+      if (raw) {
+        const shift = JSON.parse(raw);
+        if (shift?.isOpen && shift.openTime) {
+          const opened = new Date(shift.openTime).getTime();
+          if (Number.isFinite(opened) && opened <= now.getTime()) return opened;
+        }
+      }
+    } catch {
+      // fall through to midnight
+    }
+    return this.startOfDay(now);
   }
 
   public static async getCurrentShiftReport(openingCash: number, actualCash: number): Promise<ShiftReport> {

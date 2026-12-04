@@ -12,6 +12,7 @@ import { SessionService } from '../services/SessionService';
 import { BackupService } from '../services/BackupService';
 import { ReportService } from '../services/ReportService';
 import { useRole } from './RoleContext';
+import { getDefaultSettings } from '../utils/defaults';
 
 interface ShiftState {
   isOpen: boolean;
@@ -77,15 +78,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [backups, setBackups] = useState<Backup[]>([]);
-  const [settings, setSettings] = useState<SystemSettings>({
-    businessName: 'PlayStation Lounge',
-    currency: 'EGP',
-    receiptFooter: 'Thank you for playing with us! Visit us again soon.',
-    language: 'en',
-    theme: 'dark',
-    printWidth: '80mm',
-    statusColors: { Available: '#22c55e', Active: '#3b82f6', Paused: '#f59e0b', Maintenance: '#eab308' }
-  });
+  const [settings, setSettings] = useState<SystemSettings>(getDefaultSettings());
   const [activeSessions, setActiveSessions] = useState<{ [roomId: string]: Session }>({});
   const [currentShift, setCurrentShift] = useState<ShiftState | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -97,26 +90,6 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         await IndexedDBManager.getDB();
         await IndexedDBManager.initializeSeedData();
 
-        // Hosted demo only: start with an open shift and a few live sessions
-        if (window.location.hostname.endsWith('vercel.app') && !localStorage.getItem('demo_seeded')) {
-          localStorage.setItem('demo_seeded', '1');
-          const demoShift: ShiftState = { isOpen: true, openingCash: 500, openTime: Date.now() - 3 * 3600 * 1000 };
-          localStorage.setItem('v30_pos_shift', JSON.stringify(demoShift));
-          const demo: [string, string, number, [string, number][]][] = [
-            ['room-1', 'Ahmed', 95, [['inv-1', 2], ['inv-5', 1]]],
-            ['room-2', 'Omar', 48, [['inv-3', 1]]],
-            ['room-5', 'Karim', 130, [['inv-2', 3], ['inv-6', 2]]],
-            ['room-3', 'Youssef', 22, []]
-          ];
-          for (const [rid, who, mins, items] of demo) {
-            const s = await SessionService.startSession(rid, who, undefined, 'admin');
-            for (const [iid, q] of items) await SessionService.addSessionItem(s.id, iid, q, 'admin');
-            const saved = await SessionRepository.getById(s.id);
-            if (saved) await SessionRepository.save({ ...saved, startTime: Date.now() - mins * 60000 });
-          }
-        }
-
-        
         // Load settings, rooms, inventory, receipts, logs, backups
         const dbSettings = await SettingRepository.getSettings();
         setSettings(dbSettings);

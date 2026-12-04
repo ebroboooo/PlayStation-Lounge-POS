@@ -64,7 +64,7 @@ export const DashboardView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `villa30_receipts_export_${Date.now()}.csv`);
+    link.setAttribute('download', `loungelink_receipts_export_${Date.now()}.csv`);
     link.click();
   };
 
@@ -74,7 +74,7 @@ export const DashboardView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `villa30_receipts_export_${Date.now()}.json`);
+    link.setAttribute('download', `loungelink_receipts_export_${Date.now()}.json`);
     link.click();
   };
 

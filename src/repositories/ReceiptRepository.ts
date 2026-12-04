@@ -19,7 +19,7 @@ export class ReceiptRepository {
   public static async getNextReceiptNumber(): Promise<string> {
     const receipts = await this.getAll();
     const currentYear = new Date().getFullYear();
-    const prefix = `V30-${currentYear}-`;
+    const prefix = `LL-${currentYear}-`;
 
     const yearReceipts = receipts.filter(r => r.receiptNumber.startsWith(prefix));
     let nextIndex = 1;
@@ -36,7 +36,7 @@ export class ReceiptRepository {
       }
     }
 
-    // Format: V30-YYYY-000001
+    // Format: LL-YYYY-000001
     const indexStr = String(nextIndex).padStart(6, '0');
     return `${prefix}${indexStr}`;
   }

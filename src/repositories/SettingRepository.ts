@@ -9,9 +9,9 @@ export class SettingRepository {
     if (!settings) {
       // Fallback in case settings are missing from DB
       const fallbackSettings: SystemSettings = {
-        businessName: 'Villa 30 PlayStation Lounge',
-        currency: 'USD',
-        receiptFooter: 'Thank you for playing at Villa 30! Visit us again soon.',
+        businessName: 'PlayStation Lounge',
+        currency: 'EGP',
+        receiptFooter: 'Thank you for playing with us! Visit us again soon.',
         language: 'en',
         theme: 'dark',
         printWidth: '80mm',

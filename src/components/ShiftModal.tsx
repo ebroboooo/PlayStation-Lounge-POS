@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
+import { useRole } from '../context/RoleContext';
 import { Landmark, ArrowRightLeft, Sparkles, Printer } from 'lucide-react';
 import { ShiftReport } from '../types';
 import { ReportService } from '../services/ReportService';
@@ -14,7 +15,12 @@ interface ShiftModalProps {
 export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = false }) => {
   const { currentShift, openShift, closeShift } = usePOS();
   const { t, language } = useTranslation();
-  const [openingInput, setOpeningInput] = useState<number>(0);
+  const { role } = useRole();
+  const [openingInput, setOpeningInput] = useState<number>(() => {
+    // Default to the last shift's opening cash so the cashier does not type 0 by reflex
+    const last = Number(localStorage.getItem('loungelink_last_opening_cash'));
+    return Number.isFinite(last) && last > 0 ? last : 500;
+  });
   const [actualInput, setActualInput] = useState<number>(0);
   const [summaryReport, setSummaryReport] = useState<ShiftReport | null>(null);
 
@@ -36,12 +42,14 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
 
   const handleOpen = async (e: React.FormEvent) => {
     e.preventDefault();
+    localStorage.setItem('loungelink_last_opening_cash', String(openingInput));
     await openShift(openingInput);
     onClose();
   };
 
   const handleCloseShift = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (role !== 'admin') return;
     const report = await closeShift(actualInput);
     setSummaryReport(report);
   };
@@ -117,7 +125,27 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
         )}
 
         {/* If shift is OPEN (Needs to Close) */}
-        {currentShift?.isOpen && !summaryReport && (
+        {currentShift?.isOpen && !summaryReport && role !== 'admin' && (
+          <div className="py-4 text-center">
+            <Landmark className="mx-auto mb-3 h-9 w-9 text-zinc-600" />
+            <h3 className="mb-1.5 text-base font-bold text-white">
+              {language === 'ar' ? 'المناوبة شغالة' : 'Shift is open'}
+            </h3>
+            <p className="mx-auto max-w-sm text-xs leading-relaxed text-zinc-400">
+              {language === 'ar'
+                ? 'إغلاق المناوبة وتسويتها للمدير فقط. الكاشير يقدر يكمل شغل عادي من غير إغلاق.'
+                : 'Closing and reconciling the shift is manager-only. The cashier can keep working normally.'}
+            </p>
+            <button
+              onClick={onClose}
+              className="mt-4 rounded-xl bg-zinc-800 px-4 py-2 text-xs font-bold text-white hover:bg-zinc-700 cursor-pointer"
+            >
+              {language === 'ar' ? 'تمام' : 'OK'}
+            </button>
+          </div>
+        )}
+
+        {currentShift?.isOpen && !summaryReport && role === 'admin' && (
           <form onSubmit={handleCloseShift}>
             <div className="mb-6 flex items-center gap-4">
               <div className="rounded-xl bg-rose-500/10 p-3 text-rose-400">

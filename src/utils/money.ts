@@ -6,7 +6,9 @@ export const setMoneyLang = (lang: 'en' | 'ar') => {
 
 // Formats an already-rounded amount with the currency label for the active language
 export const money = (value: string | number): string => {
-  const n = Number(value);
+  const raw = Number(value);
+  // Round before showing: running timers produce fractions of a piastre.
+  const n = Number.isFinite(raw) ? Math.round(raw * 100) / 100 : NaN;
   const text = Number.isFinite(n)
     ? n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })
     : String(value);

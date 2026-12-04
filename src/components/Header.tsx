@@ -39,7 +39,7 @@ export const Header: React.FC<HeaderProps> = ({ onLogout }) => {
     <header className="glass-panel sticky top-0 z-40 flex h-16 w-full items-center justify-between gap-2 overflow-hidden border-b border-zinc-800 px-3 lg:px-6">
       {/* Brand Logo & Name */}
       <div className="flex min-w-0 items-center gap-2 lg:gap-3">
-        <img src="/logo.svg" alt="Logo" className="h-9 w-9 shrink-0" />
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Logo" className="h-9 w-9 shrink-0" />
         <div className="min-w-0">
           <h1 className="truncate text-sm font-bold tracking-wider text-white lg:text-lg">
             {settings?.businessName || 'LoungeLink POS'}

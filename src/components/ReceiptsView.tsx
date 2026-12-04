@@ -292,7 +292,7 @@ export const ReceiptsView: React.FC = () => {
 
             <div className="border-t border-dashed border-black pt-4 text-center text-xs">
               <p>{settings.receiptFooter}</p>
-              <p>PlayStation Lounge POS</p>
+              <p>LoungeLink POS</p>
             </div>
           </div>
         </div>

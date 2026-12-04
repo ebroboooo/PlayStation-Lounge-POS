@@ -109,7 +109,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
       <div className="w-full max-w-md">
         {/* Brand */}
         <div className="mb-6 text-center">
-          <img src="/logo.svg" alt="" className="mx-auto mb-3 h-12 w-12" />
+          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="mx-auto mb-3 h-12 w-12" />
           <h1 className="text-2xl font-extrabold text-white">{t.title}</h1>
           <p className="text-xs text-zinc-400">{t.subtitle}</p>
         </div>

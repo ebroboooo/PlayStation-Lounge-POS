@@ -5,6 +5,7 @@ import { useRole, EmployeeRole } from '../context/RoleContext';
 import { Clock, Globe, Shield, RefreshCw, LogOut, Key } from 'lucide-react';
 import { ShiftModal } from './ShiftModal';
 import { AuthService } from '../services/AuthService';
+import { money } from '../utils/money';
 
 export const Header: React.FC = () => {
   const { currentShift, settings, loading } = usePOS();
@@ -30,7 +31,7 @@ export const Header: React.FC = () => {
     const updateTime = () => {
       const now = new Date();
       setTime(
-        now.toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', {
+        now.toLocaleTimeString(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
@@ -93,7 +94,7 @@ export const Header: React.FC = () => {
             {settings?.businessName || 'PlayStation Lounge'}
           </h1>
           <p className="text-[10px] text-zinc-400 font-mono">
-            {t('dashboard')} • PWA ACTIVE
+            {language === 'ar' ? 'نظام إدارة صالات البلايستيشن' : `${t('dashboard')} • PWA ACTIVE`}
           </p>
         </div>
       </div>
@@ -105,10 +106,10 @@ export const Header: React.FC = () => {
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping"></span>
             <div className="flex flex-col">
               <span className="text-xs font-semibold text-emerald-400 leading-tight">
-                {t('shiftOpenSince')}: {new Date(currentShift.openTime).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+                {t('shiftOpenSince')}: {new Date(currentShift.openTime).toLocaleTimeString(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
               </span>
               <span className="text-[10px] text-zinc-400 font-mono">
-                {t('openingCash')}: EGP {currentShift.openingCash.toFixed(2)}
+                {t('openingCash')}: {money(currentShift.openingCash.toFixed(2))}
               </span>
             </div>
             <button

@@ -119,7 +119,7 @@ export class SessionService {
     await AuditLogRepository.log(
       role,
       'Start Session',
-      `Started session for ${room.name} (${room.category}) at rate $${room.hourlyRate}/hr. ${
+      `Started session for ${room.name} (${room.category}) at rate EGP ${room.hourlyRate}/hr. ${
         limitMinutes ? `Limit: ${limitMinutes} min.` : 'Open session.'
       } ${customerName ? `Customer: ${customerName}` : ''}`
     );
@@ -308,7 +308,7 @@ export class SessionService {
     await AuditLogRepository.log(
       role,
       'Add Discount',
-      `Applied discount: ${discountValue}${discountType === 'percentage' ? '%' : ' USD'} to session (Room ID: ${session.roomId})`
+      `Applied discount: ${discountValue}${discountType === 'percentage' ? '%' : ' EGP'} to session (Room ID: ${session.roomId})`
     );
 
     return session;

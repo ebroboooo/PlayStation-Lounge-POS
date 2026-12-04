@@ -292,7 +292,7 @@ export const RoomsView: React.FC = () => {
                   )}
 
                   {/* Room status action panel */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     
                     {/* START SESSION */}
                     {room.status === 'Available' && (
@@ -308,11 +308,11 @@ export const RoomsView: React.FC = () => {
 
                     {/* ACTIVE ACTIONS */}
                     {isActive && (
-                      <div className="w-full space-y-2">
-                        <div className="flex gap-1.5">
+                      <div className="w-full min-w-0 space-y-2">
+                        <div className="flex flex-wrap gap-1.5">
                           <button
                             onClick={() => pauseSession(room.id)}
-                            className="flex-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-orange-600/10 border border-orange-500/20 hover:bg-orange-600/20 text-orange-400 font-bold py-2 text-xs transition-all cursor-pointer"
+                            className="min-w-0 flex-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-orange-600/10 border border-orange-500/20 hover:bg-orange-600/20 text-orange-400 font-bold py-2 text-xs transition-all cursor-pointer"
                           >
                             <Pause className="h-3.5 w-3.5" />
                             <span>{t('pauseSession')}</span>
@@ -321,7 +321,7 @@ export const RoomsView: React.FC = () => {
                             <button
                               onClick={() => extendSession(room.id, 30)}
                               title={language === 'ar' ? 'زوّد ٣٠ دقيقة' : 'Extend 30 minutes'}
-                              className="flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-sky-500/25 bg-sky-500/10 px-2.5 py-2 text-xs font-bold text-sky-300 transition-all hover:bg-sky-500/20 cursor-pointer"
+                              className="shrink-0 flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-sky-500/25 bg-sky-500/10 px-2.5 py-2 text-xs font-bold text-sky-300 transition-all hover:bg-sky-500/20 cursor-pointer"
                             >
                               <Plus className="h-3.5 w-3.5" />
                               <span>30</span>
@@ -329,7 +329,7 @@ export const RoomsView: React.FC = () => {
                           ) : null}
                           <button
                             onClick={() => setSelectedRoomForCheckout(room)}
-                            className="flex-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 text-xs transition-all cursor-pointer"
+                            className="min-w-0 flex-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 text-xs transition-all cursor-pointer"
                           >
                             <CheckCircle className="h-3.5 w-3.5" />
                             <span>{t('endSession')}</span>
@@ -340,10 +340,10 @@ export const RoomsView: React.FC = () => {
 
                     {/* PAUSED ACTIONS */}
                     {isPaused && (
-                      <div className="w-full flex gap-2">
+                      <div className="flex w-full flex-wrap gap-2">
                         <button
                           onClick={() => resumeSession(room.id)}
-                          className="flex-1 flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 text-xs transition-all cursor-pointer"
+                          className="min-w-0 flex-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 text-xs transition-all cursor-pointer"
                         >
                           <Play className="h-3.5 w-3.5" />
                           <span>{t('resumeSession')}</span>
@@ -374,7 +374,7 @@ export const RoomsView: React.FC = () => {
                     {/* Room settings panel trigger */}
                     <button
                       onClick={() => setEditingRoom(room)}
-                      className="rounded-xl border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white p-2.5 transition-colors cursor-pointer"
+                      className="shrink-0 rounded-xl border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white p-2.5 transition-colors cursor-pointer"
                       title={t('renameRoom')}
                     >
                       <Settings className="h-4 w-4" />

@@ -20,6 +20,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
   const { checkoutSession, removeSessionItem, settings, customers, createCustomer } = usePOS();
   const { t, language } = useTranslation();
   const { role } = useRole();
+  const dateLocale = language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US';
   // Local calculation states
   const [discountVal, setDiscountVal] = useState<number>(() => session?.discountValue || 0);
   const [discountType, setDiscountType] = useState<DiscountType>(() => session?.discountType || 'fixed');
@@ -172,7 +173,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-400">{t('startTime')}:</span>
-                  <span className="text-white font-mono">{new Date(session.startTime).toLocaleTimeString()}</span>
+                  <span className="text-white font-mono">{new Date(session.startTime).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-400">{t('duration')}:</span>
@@ -504,7 +505,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
               <div className="text-center space-y-1">
                 <h3 className="text-sm font-bold">{settings.businessName}</h3>
                 <p className="text-xs">PlayStation POS System</p>
-                <p className="text-xs">{new Date(finalizedReceipt.timestamp).toLocaleString()}</p>
+                <p className="text-xs">{new Date(finalizedReceipt.timestamp).toLocaleString(dateLocale)}</p>
               </div>
 
               <div className="border-t border-dashed border-black pt-2 space-y-1">

@@ -67,6 +67,17 @@ body {
     margin: 0;
   }
   
+  #z-print-area {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    color: #000;
+  }
+  #z-print-area * {
+    color: #000 !important;
+    background: transparent !important;
+  }
+
   #receipt-print-area {
     width: 100%;
     margin: 0;

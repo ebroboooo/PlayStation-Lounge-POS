@@ -8,6 +8,7 @@ interface RoleContextType {
   canChangePricing: boolean;
   canChangeSettings: boolean;
   canAccessAuditLogs: boolean;
+  canViewRevenue: boolean;
   canDelete: boolean;
 }
 
@@ -40,6 +41,7 @@ export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canChangePricing: isAdmin,
         canChangeSettings: isAdmin,
         canAccessAuditLogs: isAdmin,
+        canViewRevenue: isAdmin,
         canDelete: isAdmin
       }}
     >

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { usePOS, POSProvider } from './context/POSContext';
-import { useTranslation } from './context/TranslationContext';
 import { useRole } from './context/RoleContext';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -8,6 +7,7 @@ import { RoomsView } from './components/RoomsView';
 import { DashboardView } from './components/DashboardView';
 import { InventoryView } from './components/InventoryView';
 import { ReceiptsView } from './components/ReceiptsView';
+import { CustomersView } from './components/CustomersView';
 import { AuditLogsView } from './components/AuditLogsView';
 import { SettingsView } from './components/SettingsView';
 import { RefreshCw } from 'lucide-react';
@@ -56,6 +56,8 @@ const AppContent: React.FC = () => {
         return <InventoryView />;
       case 'receipts':
         return <ReceiptsView />;
+      case 'customers':
+        return <CustomersView />;
       case 'auditLogs':
         return canAccessAuditLogs ? <AuditLogsView /> : <RoomsView />;
       case 'settings':

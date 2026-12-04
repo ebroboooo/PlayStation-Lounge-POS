@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Room, Session, InventoryItem, Receipt, AuditLog, SystemSettings, Backup, DiscountType, PaymentMethod, ShiftReport } from '../types';
+import { Room, Session, InventoryItem, Receipt, AuditLog, SystemSettings, Backup, DiscountType, PaymentMethod, ShiftReport, Customer, CustomerEntry } from '../types';
 import { assertAdmin, getCurrentRole } from './RoleContext';
 import { IndexedDBManager } from '../db/db';
 import { RoomRepository } from '../repositories/RoomRepository';
@@ -11,6 +11,8 @@ import { SettingRepository } from '../repositories/SettingRepository';
 import { SessionService } from '../services/SessionService';
 import { BackupService } from '../services/BackupService';
 import { ReportService } from '../services/ReportService';
+import { CustomerRepository } from '../repositories/CustomerRepository';
+import { CustomerService } from '../services/CustomerService';
 import { useRole } from './RoleContext';
 import { getDefaultSettings } from '../utils/defaults';
 
@@ -39,6 +41,7 @@ interface POSContextType {
   startSession: (roomId: string, customerName?: string, limitMinutes?: number) => Promise<void>;
   pauseSession: (roomId: string) => Promise<void>;
   resumeSession: (roomId: string) => Promise<void>;
+  extendSession: (roomId: string, minutes: number) => Promise<void>;
   addSessionItem: (roomId: string, itemId: string, quantity: number) => Promise<void>;
   removeSessionItem: (roomId: string, itemId: string, quantity: number) => Promise<void>;
   updateSessionNotes: (roomId: string, notes: string) => Promise<void>;
@@ -48,8 +51,16 @@ interface POSContextType {
     discountValue: number,
     discountType: DiscountType,
     paymentMethod: PaymentMethod,
-    notes?: string
+    notes?: string,
+    customerId?: string
   ) => Promise<Receipt>;
+
+  // Customer tabs (حساب آجل)
+  customers: Customer[];
+  customerEntries: CustomerEntry[];
+  createCustomer: (name: string, phone?: string) => Promise<Customer>;
+  settleCustomerTab: (customerId: string, amount: number, note?: string) => Promise<void>;
+  deleteCustomer: (customerId: string) => Promise<void>;
   
   // Configuration
   updateRoomConfig: (room: Room) => Promise<void>;
@@ -78,6 +89,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [backups, setBackups] = useState<Backup[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customerEntries, setCustomerEntries] = useState<CustomerEntry[]>([]);
   const [settings, setSettings] = useState<SystemSettings>(getDefaultSettings());
   const [activeSessions, setActiveSessions] = useState<{ [roomId: string]: Session }>({});
   const [currentShift, setCurrentShift] = useState<ShiftState | null>(null);
@@ -108,6 +121,9 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const dbBackups = await BackupService.getAllBackups();
         setBackups(dbBackups);
+
+        setCustomers(await CustomerRepository.getAll());
+        setCustomerEntries(await CustomerRepository.getAllEntries());
 
         // Resolve active sessions from DB
         const dbSessions = await SessionRepository.getAll();
@@ -256,7 +272,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     discountValue: number,
     discountType: DiscountType,
     paymentMethod: PaymentMethod,
-    notes?: string
+    notes?: string,
+    customerId?: string
   ): Promise<Receipt> => {
     const session = activeSessions[roomId];
     if (!session) throw new Error('No session active for checkout');
@@ -303,6 +320,23 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Save receipt
     await ReceiptRepository.save(receipt);
 
+    // A tab payment puts the bill on the customer's account instead of the drawer
+    if (paymentMethod === 'tab' && customerId) {
+      const customer = customers.find((c) => c.id === customerId);
+      await CustomerService.addCharge(
+        customerId,
+        receipt.total,
+        `فاتورة ${room.name} - ${receiptNumber}`,
+        receiptNumber
+      );
+      setCustomerEntries(await CustomerRepository.getAllEntries());
+      await AuditLogRepository.log(
+        role,
+        'Customer Tab',
+        `Charged ${customer?.name || customerId} EGP ${receipt.total} on receipt ${receiptNumber}`
+      );
+    }
+
     // Complete session
     session.status = 'completed';
     session.endTime = Date.now();
@@ -333,6 +367,53 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await refreshLogs();
 
     return receipt;
+  };
+
+  // Extend a timed session without opening its detail panel
+  const extendSession = async (roomId: string, minutes: number) => {
+    const session = activeSessions[roomId];
+    if (!session) throw new Error('No session active for this room');
+    if (session.status === 'paused') throw new Error('Session is paused');
+    const currentLimit = session.limitMinutes || 0;
+    const updated: Session = { ...session, limitMinutes: currentLimit + minutes, lastUpdated: Date.now() };
+    await SessionRepository.save(updated);
+    setActiveSessions(prev => ({ ...prev, [roomId]: updated }));
+    await AuditLogRepository.log(role, 'Extend Session', `Extended session in room ${roomId} by ${minutes} minutes.`);
+    await refreshLogs();
+  };
+
+  // Customer tabs (حساب آجل)
+  const refreshCustomers = async () => {
+    setCustomers(await CustomerRepository.getAll());
+    setCustomerEntries(await CustomerRepository.getAllEntries());
+  };
+
+  const createCustomer = async (name: string, phone?: string): Promise<Customer> => {
+    const customer = await CustomerService.create(name, phone);
+    await refreshCustomers();
+    await AuditLogRepository.log(role, 'Customer Tab', `Added customer ${customer.name}.`);
+    return customer;
+  };
+
+  const settleCustomerTab = async (customerId: string, amount: number, note?: string) => {
+    const customer = customers.find((c) => c.id === customerId);
+    await CustomerService.addPayment(customerId, amount, note?.trim() || 'دفعة');
+    await refreshCustomers();
+    await AuditLogRepository.log(
+      role,
+      'Customer Payment',
+      `Received EGP ${amount} from ${customer?.name || customerId}.`
+    );
+    await refreshLogs();
+  };
+
+  const deleteCustomer = async (customerId: string) => {
+    assertAdmin();
+    const customer = customers.find((c) => c.id === customerId);
+    await CustomerRepository.removeEntriesOf(customerId);
+    await CustomerRepository.remove(customerId);
+    await refreshCustomers();
+    await AuditLogRepository.log(role, 'Customer Tab', `Deleted customer ${customer?.name || customerId}.`);
   };
 
   // Configurations
@@ -460,6 +541,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setReceipts(await ReceiptRepository.getAll());
     setLogs(await AuditLogRepository.getAll());
     setBackups(await BackupService.getAllBackups());
+    setCustomers(await CustomerRepository.getAll());
+    setCustomerEntries(await CustomerRepository.getAllEntries());
 
     const dbSessions = await SessionRepository.getAll();
     const active: { [roomId: string]: Session } = {};
@@ -492,6 +575,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         startSession,
         pauseSession,
         resumeSession,
+        extendSession,
         addSessionItem,
         removeSessionItem,
         updateSessionNotes,
@@ -507,7 +591,12 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createManualBackup,
         restoreBackup,
         importBackupFile,
-        deleteBackup
+        deleteBackup,
+        customers,
+        customerEntries,
+        createCustomer,
+        settleCustomerTab,
+        deleteCustomer
       }}
     >
       {children}

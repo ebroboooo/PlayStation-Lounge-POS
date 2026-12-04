@@ -42,7 +42,7 @@ export const Header: React.FC<HeaderProps> = ({ onLogout }) => {
         <img src="/logo.svg" alt="Logo" className="h-9 w-9 shrink-0" />
         <div className="min-w-0">
           <h1 className="truncate text-sm font-bold tracking-wider text-white lg:text-lg">
-            {settings?.businessName || 'PlayStation Lounge'}
+            {settings?.businessName || 'LoungeLink POS'}
           </h1>
           <p className="hidden truncate text-xs font-mono text-zinc-400 lg:block">
             {language === 'ar' ? 'نظام إدارة صالات البلايستيشن' : 'PlayStation lounge POS'}

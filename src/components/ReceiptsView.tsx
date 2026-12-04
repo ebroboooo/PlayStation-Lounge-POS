@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { Receipt } from '../types';
-import { Search, Printer, Calendar, User, Gamepad2, X, Clipboard } from 'lucide-react';
+import { Search, Printer, Calendar, User, Gamepad2, X } from 'lucide-react';
 import { money } from '../utils/money';
 
 export const ReceiptsView: React.FC = () => {
@@ -78,7 +78,7 @@ export const ReceiptsView: React.FC = () => {
                 >
                   <div className="space-y-1">
                     <h4 className="text-xs font-mono font-bold text-white">{rcpt.receiptNumber}</h4>
-                    <div className="flex items-center gap-3 text-[10px] text-zinc-500">
+                    <div className="flex items-center gap-3 text-xs text-zinc-500">
                       <span className="flex items-center gap-1">
                         <Gamepad2 className="h-3 w-3" />
                         <span>{rcpt.roomName}</span>
@@ -130,7 +130,7 @@ export const ReceiptsView: React.FC = () => {
             <div className="rounded-xl bg-zinc-950 p-4 border border-zinc-900 text-xs font-mono text-zinc-300 space-y-4">
               <div className="text-center border-b border-zinc-900 pb-2">
                 <h4 className="text-white font-bold">{settings.businessName}</h4>
-                <p className="text-[10px] text-zinc-500 mt-0.5">{new Date(selectedReceipt.timestamp).toLocaleString()}</p>
+                <p className="text-xs text-zinc-500 mt-0.5">{new Date(selectedReceipt.timestamp).toLocaleString()}</p>
               </div>
 
               <div className="space-y-1 text-[11px] border-b border-zinc-900 pb-2">
@@ -153,7 +153,7 @@ export const ReceiptsView: React.FC = () => {
               {/* Items List */}
               {selectedReceipt.items.length > 0 && (
                 <div className="border-b border-zinc-900 pb-2">
-                  <span className="text-[10px] text-zinc-500 uppercase tracking-wider block mb-1">Items Ordered</span>
+                  <span className="text-xs text-zinc-500 uppercase tracking-wider block mb-1">Items Ordered</span>
                   <div className="space-y-1 max-h-24 overflow-y-auto">
                     {selectedReceipt.items.map(item => (
                       <div key={item.itemId} className="flex justify-between text-[11px]">
@@ -185,14 +185,14 @@ export const ReceiptsView: React.FC = () => {
                   <span>Grand Total:</span>
                   <span className="text-purple-400">{money(selectedReceipt.total.toFixed(2))}</span>
                 </div>
-                <div className="flex justify-between text-[10px] text-zinc-400">
+                <div className="flex justify-between text-xs text-zinc-400">
                   <span>Paid Channel:</span>
                   <span className="uppercase">{selectedReceipt.paymentMethod}</span>
                 </div>
               </div>
 
               {selectedReceipt.notes && (
-                <div className="rounded bg-zinc-900 p-2.5 border border-zinc-850 text-[10px] text-zinc-400">
+                <div className="rounded bg-zinc-900 p-2.5 border border-zinc-850 text-xs text-zinc-400">
                   <span className="font-bold text-zinc-300">Notes:</span> {selectedReceipt.notes}
                 </div>
               )}
@@ -214,8 +214,8 @@ export const ReceiptsView: React.FC = () => {
           <div id="receipt-print-area" className="hidden print-only font-mono text-xs p-4 text-black space-y-4">
             <div className="text-center space-y-1">
               <h3 className="text-sm font-bold">{settings.businessName}</h3>
-              <p className="text-[10px]">REPRINTED COPY</p>
-              <p className="text-[10px]">{new Date(selectedReceipt.timestamp).toLocaleString()}</p>
+              <p className="text-xs">REPRINTED COPY</p>
+              <p className="text-xs">{new Date(selectedReceipt.timestamp).toLocaleString()}</p>
             </div>
 
             <div className="border-t border-dashed border-black pt-2 space-y-1">
@@ -243,7 +243,7 @@ export const ReceiptsView: React.FC = () => {
               <div className="border-t border-dashed border-black pt-2">
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b border-dashed border-black text-[10px]">
+                    <tr className="border-b border-dashed border-black text-xs">
                       <th>Item</th>
                       <th className="text-center">Qty</th>
                       <th className="text-right">Price</th>
@@ -287,7 +287,7 @@ export const ReceiptsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="border-t border-dashed border-black pt-4 text-center text-[10px]">
+            <div className="border-t border-dashed border-black pt-4 text-center text-xs">
               <p>{settings.receiptFooter}</p>
               <p>PlayStation Lounge POS</p>
             </div>

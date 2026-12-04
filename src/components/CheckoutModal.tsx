@@ -583,7 +583,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
               {/* Footer */}
               <div className="border-t border-dashed border-black pt-4 text-center text-xs space-y-1">
                 <p>{settings.receiptFooter}</p>
-                <p>PlayStation Lounge POS</p>
+                <p>LoungeLink POS</p>
               </div>
             </div>
           </div>

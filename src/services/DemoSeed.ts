@@ -110,7 +110,7 @@ export async function seedDemoData(): Promise<void> {
   }
   receipts.sort((a, b) => a.timestamp - b.timestamp);
   receipts.forEach((r, i) => {
-    r.receiptNumber = `V30-${year}-${String(i + 1).padStart(6, '0')}`;
+    r.receiptNumber = `LL-${year}-${String(i + 1).padStart(6, '0')}`;
   });
   for (const r of receipts) await ReceiptRepository.save(r);
 
@@ -123,6 +123,7 @@ export async function seedDemoData(): Promise<void> {
     { room: 'room-7', who: 'مصطفى', mins: 52, limit: 120, items: [['inv-4', 2], ['inv-5', 2]] }
   ];
   for (const l of live) {
+    if (!rooms.some((r) => r.id === l.room)) continue;
     try {
       const s = await SessionService.startSession(l.room, l.who, l.limit, 'admin');
       for (const [iid, q] of l.items) await SessionService.addSessionItem(s.id, iid, q, 'admin');

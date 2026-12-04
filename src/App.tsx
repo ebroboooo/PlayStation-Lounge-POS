@@ -12,8 +12,12 @@ import { AuditLogsView } from './components/AuditLogsView';
 import { SettingsView } from './components/SettingsView';
 import { RefreshCw } from 'lucide-react';
 import { trackScreen } from './utils/errorReport';
+import { LoginScreen } from './components/LoginScreen';
+import { DemoExpiredScreen } from './components/DemoExpiredScreen';
+import { LoginSession, readSession, writeSession } from './services/LoginService';
+import { useDemoClock } from './utils/demoClock';
 
-const AppContent: React.FC = () => {
+const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   const { loading, currentShift } = usePOS();
   const { role, canAccessAuditLogs, canChangeSettings } = useRole();
   const [activeTab, setActiveTab] = useState<string>('rooms');
@@ -75,7 +79,7 @@ const AppContent: React.FC = () => {
       )}
 
       {/* Top Navigation Header */}
-      <Header />
+      <Header onLogout={onLogout} />
 
       {/* Workspace Panel */}
       <div className="flex-1 flex overflow-hidden">
@@ -92,9 +96,31 @@ const AppContent: React.FC = () => {
 };
 
 function App() {
+  const { setRole } = useRole();
+  const [session, setSession] = useState<LoginSession | null>(() => readSession());
+  const clock = useDemoClock();
+
+  // The signed-in role is what the whole app reads when it checks permissions.
+  useEffect(() => {
+    if (session) setRole(session.role);
+  }, [session, setRole]);
+
+  if (!session) {
+    return (
+      <LoginScreen
+        onLogin={(next) => {
+          writeSession(next);
+          setSession(next);
+        }}
+      />
+    );
+  }
+
+  if (clock.expired) return <DemoExpiredScreen />;
+
   return (
     <POSProvider>
-      <AppContent />
+      <AppContent onLogout={() => setSession(null)} />
     </POSProvider>
   );
 }

@@ -532,6 +532,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const importBackupFile = async (jsonString: string) => {
     assertAdmin();
     await BackupService.restoreFromJSON(jsonString, role);
+    window.location.reload();
     
     // Reload state after import restoration
     const dbSettings = await SettingRepository.getSettings();

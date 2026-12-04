@@ -3,7 +3,7 @@ import { getDefaultSettings } from '../utils/defaults';
 import { isDemoHost } from '../utils/demo';
 
 const DB_NAME = 'Villa30POS';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export class IndexedDBManager {
   private static db: IDBDatabase | null = null;
@@ -47,6 +47,13 @@ export class IndexedDBManager {
         }
         if (!db.objectStoreNames.contains('backups')) {
           db.createObjectStore('backups', { keyPath: 'id' });
+        }
+        // v2: running customer tabs (حساب آجل)
+        if (!db.objectStoreNames.contains('customers')) {
+          db.createObjectStore('customers', { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains('customer_ledger')) {
+          db.createObjectStore('customer_ledger', { keyPath: 'id' });
         }
       };
     });

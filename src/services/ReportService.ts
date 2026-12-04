@@ -1,4 +1,4 @@
-import { Receipt, Room, RoomStatus, ShiftReport } from '../types';
+import { ShiftReport } from '../types';
 import { ReceiptRepository } from '../repositories/ReceiptRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 

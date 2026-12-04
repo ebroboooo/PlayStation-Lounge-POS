@@ -6,19 +6,43 @@ import { TranslationProvider } from './context/TranslationContext.tsx'
 import { RoleProvider } from './context/RoleContext.tsx'
 import { isDemoHost } from './utils/demo'
 import { seedDemoData } from './services/DemoSeed'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { GlobalErrorHost } from './components/ErrorScreen'
+import { initErrorTracking, reportError } from './utils/errorReport'
+
+initErrorTracking()
+
+// Nothing fails silently: window errors and rejected promises open the copy-error screen.
+window.addEventListener('error', (e) => {
+  if (typeof e.message === 'string' && e.message.includes('ResizeObserver')) return
+  reportError(e.error ?? e.message, 'unexpected error')
+})
+
+window.addEventListener('unhandledrejection', (e) => {
+  // Permission refusals thrown by POS actions are shown to the user instead of the crash screen.
+  if (e.reason instanceof Error && e.reason.message === 'PERMISSION_DENIED') {
+    e.preventDefault()
+    alert('Permission Denied: Admin access required / تم رفض الإذن: مطلوب صلاحيات مدير النظام')
+    return
+  }
+  reportError(e.reason, 'unhandled promise rejection')
+})
 
 const renderApp = () => createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RoleProvider>
-      <TranslationProvider>
-        <App />
-      </TranslationProvider>
-    </RoleProvider>
+    <ErrorBoundary scope="app">
+      <RoleProvider>
+        <TranslationProvider>
+          <App />
+        </TranslationProvider>
+      </RoleProvider>
+      <GlobalErrorHost />
+    </ErrorBoundary>
   </StrictMode>,
 )
 
 if (isDemoHost()) {
-  seedDemoData().catch((e) => console.error('Demo seed failed', e)).finally(renderApp)
+  seedDemoData().catch((e) => reportError(e, 'demo setup')).finally(renderApp)
 } else {
   renderApp()
 }
@@ -30,12 +54,3 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       .catch((err) => console.error('Service Worker registration failed: ', err));
   });
 }
-
-
-// Permission refusals thrown by POS actions are shown to the user instead of failing silently.
-window.addEventListener('unhandledrejection', (e) => {
-  if (e.reason instanceof Error && e.reason.message === 'PERMISSION_DENIED') {
-    e.preventDefault();
-    alert('Permission Denied: Admin access required / تم رفض الإذن: مطلوب صلاحيات مدير النظام');
-  }
-});

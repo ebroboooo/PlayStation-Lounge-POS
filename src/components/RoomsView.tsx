@@ -276,6 +276,7 @@ export const RoomsView: React.FC = () => {
                               <span className="truncate flex-1">
                                 {item.quantity}x {language === 'ar' ? item.nameArabic : item.nameEnglish}
                               </span>
+                              <span className="ml-2 shrink-0 text-zinc-400">EGP {(item.quantity * item.sellingPrice).toFixed(2)}</span>
                               <button
                                 type="button"
                                 onClick={() => removeSessionItem(room.id, item.itemId, 1)}

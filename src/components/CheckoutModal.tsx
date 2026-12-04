@@ -154,7 +154,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-400">{t('hourlyRate')}:</span>
-                  <span className="text-white font-mono">${session.hourlyRateAtStart.toFixed(2)}/hr</span>
+                  <span className="text-white font-mono">EGP {session.hourlyRateAtStart.toFixed(2)}/hr</span>
                 </div>
               </div>
 
@@ -168,7 +168,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                         <span className="text-zinc-400 flex-1 min-w-0 truncate">
                           {quantityBadge(item.quantity)} {language === 'ar' ? item.nameArabic : item.nameEnglish}
                         </span>
-                        <span className="text-white shrink-0">${(item.quantity * item.sellingPrice).toFixed(2)}</span>
+                        <span className="text-white shrink-0">EGP {(item.quantity * item.sellingPrice).toFixed(2)}</span>
                         <div className="flex items-center gap-0.5 shrink-0">
                           <button
                             type="button"
@@ -303,21 +303,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
               <div className="mt-6 border-t border-zinc-800 pt-4 space-y-2">
                 <div className="flex justify-between text-xs text-zinc-400">
                   <span>{t('roomCharges')}:</span>
-                  <span className="font-mono">${roomCharges.toFixed(2)}</span>
+                  <span className="font-mono">EGP {roomCharges.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-xs text-zinc-400">
                   <span>{t('itemCharges')}:</span>
-                  <span className="font-mono">${itemCharges.toFixed(2)}</span>
+                  <span className="font-mono">EGP {itemCharges.toFixed(2)}</span>
                 </div>
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-xs text-rose-400">
                     <span>{t('discount')}:</span>
-                    <span className="font-mono">-${discountAmount.toFixed(2)}</span>
+                    <span className="font-mono">-EGP {discountAmount.toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between border-t border-zinc-800 pt-2 text-md font-extrabold text-white">
                   <span>{t('grandTotal')}:</span>
-                  <span className="text-xl text-purple-400 font-mono">${grandTotal.toFixed(2)}</span>
+                  <span className="text-xl text-purple-400 font-mono">EGP {grandTotal.toFixed(2)}</span>
                 </div>
 
                 {/* Finalize checkout actions */}
@@ -361,7 +361,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
             {/* Print layout selector preview */}
             <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 max-w-sm mx-auto text-left space-y-2 no-print font-mono text-xs">
               <div className="text-center font-bold text-white border-b border-zinc-850 pb-2">
-                {settings?.businessName || 'Villa 30 Lounge'}
+                {settings?.businessName || 'PlayStation Lounge'}
               </div>
               <div className="flex justify-between">
                 <span>RECEIPT:</span>
@@ -373,7 +373,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
               </div>
               <div className="flex justify-between">
                 <span>TOTAL:</span>
-                <span className="text-emerald-400 font-bold">${finalizedReceipt.total.toFixed(2)}</span>
+                <span className="text-emerald-400 font-bold">EGP {finalizedReceipt.total.toFixed(2)}</span>
               </div>
             </div>
 
@@ -439,7 +439,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                         <tr key={item.itemId}>
                           <td>{language === 'ar' ? item.nameArabic : item.nameEnglish}</td>
                           <td className="text-center">{item.quantity}</td>
-                          <td className="text-right">${(item.quantity * item.sellingPrice).toFixed(2)}</td>
+                          <td className="text-right">EGP {(item.quantity * item.sellingPrice).toFixed(2)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -451,21 +451,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
               <div className="border-t border-dashed border-black pt-2 space-y-1">
                 <div className="flex justify-between">
                   <span>Room Charges:</span>
-                  <span>${finalizedReceipt.roomCharges.toFixed(2)}</span>
+                  <span>EGP {finalizedReceipt.roomCharges.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Item Charges:</span>
-                  <span>${finalizedReceipt.itemCharges.toFixed(2)}</span>
+                  <span>EGP {finalizedReceipt.itemCharges.toFixed(2)}</span>
                 </div>
                 {finalizedReceipt.discountAmount > 0 && (
                   <div className="flex justify-between font-bold">
                     <span>Discount:</span>
-                    <span>-${finalizedReceipt.discountAmount.toFixed(2)}</span>
+                    <span>-EGP {finalizedReceipt.discountAmount.toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold border-t border-dashed border-black pt-1">
                   <span>Total Due:</span>
-                  <span>${finalizedReceipt.total.toFixed(2)}</span>
+                  <span>EGP {finalizedReceipt.total.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Payment Method:</span>
@@ -476,7 +476,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
               {/* Footer */}
               <div className="border-t border-dashed border-black pt-4 text-center text-[10px] space-y-1">
                 <p>{settings.receiptFooter}</p>
-                <p>Villa 30 PlayStation Lounge POS</p>
+                <p>PlayStation Lounge POS</p>
               </div>
             </div>
           </div>

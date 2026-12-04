@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from '../context/TranslationContext';
 import { ACCOUNTS, LoginRole, LoginSession, startDemoClock, verifyLogin, demoLimitApplies } from '../services/LoginService';
 import { resetDemoData } from '../services/DemoSeed';
+import { markDemoEntry } from '../utils/demo';
 import { Gamepad2, Globe, LogIn, Play, ShieldCheck } from 'lucide-react';
 
 interface LoginScreenProps {
@@ -86,7 +87,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   };
 
   const handleDemo = async () => {
-    // The demo wipes this device. It only exists on the hosted demo build.
+    // The demo wipes this device. It only exists on the hosted demo build, and this
+    // flag is what lets the seeder run at all.
+    markDemoEntry();
     if (!demoAllowed) return;
     setBusy(true);
     setError('');

@@ -16,6 +16,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
   const { currentShift, openShift, closeShift } = usePOS();
   const { t, language } = useTranslation();
   const { role } = useRole();
+  const dateLocale = language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US';
   const [openingInput, setOpeningInput] = useState<number>(() => {
     // Default to the last shift's opening cash so the cashier does not type 0 by reflex
     const last = Number(localStorage.getItem('loungelink_last_opening_cash'));
@@ -246,7 +247,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
               <div className="text-center border-b border-zinc-800 pb-3">
                 <h2 className="text-sm font-bold text-white">PLAYSTATION LOUNGE</h2>
                 <p className="text-xs text-zinc-500 mt-1">SHIFT RECONCILIATION REPORT</p>
-                <p className="text-xs text-zinc-600 mt-0.5">Date: {new Date().toLocaleString()}</p>
+                <p className="text-xs text-zinc-600 mt-0.5">{new Date().toLocaleString(dateLocale)}</p>
               </div>
 
               <div className="space-y-2 border-b border-zinc-850 pb-3">

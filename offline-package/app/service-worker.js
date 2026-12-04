@@ -1,4 +1,4 @@
-const CACHE_NAME = 'loungelink-v1';
+const CACHE_NAME = 'villa30-pos-v1';
 const ASSETS = [
   '/',
   '/index.html',

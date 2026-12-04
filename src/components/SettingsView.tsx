@@ -6,8 +6,8 @@ import { SystemSettings } from '../types';
 import { AuthService } from '../services/AuthService';
 import { 
   Save, Database, Landmark, Palette, RefreshCw, 
-  Trash2, Upload, Download, Sparkles, Check, 
-  X, AlertTriangle, ShieldCheck 
+  Trash2, Upload, Download, 
+  ShieldCheck 
 } from 'lucide-react';
 import { currencyLabel } from '../utils/money';
 
@@ -18,7 +18,6 @@ export const SettingsView: React.FC = () => {
   } = usePOS();
   
   const { t, language } = useTranslation();
-  const { role } = useRole();
 
   // Local Form state
   const [businessName, setBusinessName] = useState(settings.businessName);
@@ -207,7 +206,7 @@ export const SettingsView: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {Object.entries(statusColors).map(([status, color]) => (
                   <div key={status} className="rounded-xl bg-zinc-950 p-3 border border-zinc-900 flex flex-col gap-1.5">
-                    <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">{t(status)}</span>
+                    <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider">{t(status)}</span>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
@@ -215,7 +214,7 @@ export const SettingsView: React.FC = () => {
                         onChange={(e) => setStatusColors({ ...statusColors, [status]: e.target.value })}
                         className="h-7 w-7 rounded cursor-pointer border-0 bg-transparent"
                       />
-                      <span className="text-[10px] font-mono text-zinc-400">{color}</span>
+                      <span className="text-xs font-mono text-zinc-400">{color}</span>
                     </div>
                   </div>
                 ))}
@@ -328,7 +327,7 @@ export const SettingsView: React.FC = () => {
             {backupSuccessMsg && <p className="text-xs text-emerald-400 font-semibold">{backupSuccessMsg}</p>}
 
             <div className="rounded-xl bg-zinc-950 p-4 border border-zinc-900 space-y-2">
-              <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider block">{t('autoBackup')}</span>
+              <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider block">{t('autoBackup')}</span>
               <div className="flex items-center gap-2 text-zinc-300 text-xs font-semibold">
                 <ShieldCheck className="h-4 w-4 text-emerald-400 animate-pulse" />
                 <span>{t('autoBackupLabel')}</span>
@@ -342,7 +341,7 @@ export const SettingsView: React.FC = () => {
               <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                 {backups.length > 0 ? (
                   backups.map(bk => (
-                    <div key={bk.id} className="rounded-lg bg-zinc-950 p-2.5 border border-zinc-900 flex justify-between items-center text-[10px] font-mono">
+                    <div key={bk.id} className="rounded-lg bg-zinc-950 p-2.5 border border-zinc-900 flex justify-between items-center text-xs font-mono">
                       <div className="space-y-0.5">
                         <span className="font-bold text-white">{bk.id.substring(0, 15)}...</span>
                         <span className="text-zinc-500 block">{new Date(bk.timestamp).toLocaleString()}</span>

@@ -4,8 +4,10 @@ import './index.css'
 import App from './App.tsx'
 import { TranslationProvider } from './context/TranslationContext.tsx'
 import { RoleProvider } from './context/RoleContext.tsx'
+import { isDemoHost } from './utils/demo'
+import { seedDemoData } from './services/DemoSeed'
 
-createRoot(document.getElementById('root')!).render(
+const renderApp = () => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RoleProvider>
       <TranslationProvider>
@@ -14,6 +16,12 @@ createRoot(document.getElementById('root')!).render(
     </RoleProvider>
   </StrictMode>,
 )
+
+if (isDemoHost()) {
+  seedDemoData().catch((e) => console.error('Demo seed failed', e)).finally(renderApp)
+} else {
+  renderApp()
+}
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

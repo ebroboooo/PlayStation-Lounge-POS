@@ -1,4 +1,6 @@
 import { Room, InventoryItem, SystemSettings } from '../types';
+import { getDefaultSettings } from '../utils/defaults';
+import { isDemoHost } from '../utils/demo';
 
 const DB_NAME = 'Villa30POS';
 const DB_VERSION = 1;
@@ -147,20 +149,7 @@ export class IndexedDBManager {
     const settings = await this.get<SystemSettings>('settings', 'current_settings');
     if (!settings) {
       // Seed default settings
-      const defaultSettings: SystemSettings = {
-        businessName: 'PlayStation Lounge',
-        currency: 'EGP',
-        receiptFooter: 'Thank you for playing with us! Visit us again soon.',
-        language: 'en',
-        theme: 'dark',
-        printWidth: '80mm',
-        statusColors: {
-          Available: '#22c55e', // Green
-          Active: '#3b82f6',    // Blue
-          Paused: '#f59e0b',    // Orange
-          Maintenance: '#eab308' // Yellow
-        }
-      };
+      const defaultSettings: SystemSettings = getDefaultSettings();
       await this.put('settings', defaultSettings, 'current_settings');
 
       // Seed default rooms
@@ -172,6 +161,13 @@ export class IndexedDBManager {
         { id: 'room-5', name: 'Room 5', category: 'VIP', hourlyRate: 100, icon: 'Crown', status: 'Available', color: '#22c55e' },
         { id: 'room-6', name: 'Room 6', category: 'Standard', hourlyRate: 30, icon: 'Sofa', status: 'Available', color: '#22c55e' }
       ];
+      if (isDemoHost()) {
+        defaultRooms.forEach((r, i) => { r.name = `غرفة ${i + 1}`; });
+        defaultRooms.push(
+          { id: 'room-7', name: 'غرفة 7', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
+          { id: 'room-8', name: 'غرفة 8', category: 'PS4', hourlyRate: 40, icon: 'Monitor', status: 'Available', color: '#22c55e' }
+        );
+      }
       for (const room of defaultRooms) {
         await this.put('rooms', room);
       }

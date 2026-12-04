@@ -9,7 +9,7 @@ import { money } from '../utils/money';
 export const InventoryView: React.FC = () => {
   const { inventory, saveInventoryItem, deleteInventoryItem } = usePOS();
   const { t, language } = useTranslation();
-  const { canChangePricing, canDelete } = useRole();
+  const { role, canChangePricing, canDelete } = useRole();
 
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -183,7 +183,7 @@ export const InventoryView: React.FC = () => {
             <tr className="border-b border-zinc-850 bg-zinc-900/40 text-zinc-400 uppercase tracking-wider">
               <th className="p-4">{language === 'ar' ? 'الاسم' : 'Name'}</th>
               <th className="p-4">{t('roomCategory')}</th>
-              <th className="p-4 font-mono">{t('costPrice')}</th>
+              {role === 'admin' && <th className="p-4 font-mono">{t('costPrice')}</th>}
               <th className="p-4 font-mono">{t('sellingPrice')}</th>
               <th className="p-4 font-mono">{t('stockQuantity')}</th>
               <th className="p-4 text-center">{t('favoriteItem')}</th>
@@ -211,10 +211,12 @@ export const InventoryView: React.FC = () => {
                     </span>
                   </td>
 
-                  {/* Cost Price */}
-                  <td className="p-4 font-mono text-zinc-300">
-                    {money(item.costPrice.toFixed(2))}
-                  </td>
+                  {/* Cost Price: manager only, it is the profit side of the sheet */}
+                  {role === 'admin' && (
+                    <td className="p-4 font-mono text-zinc-300">
+                      {money(item.costPrice.toFixed(2))}
+                    </td>
+                  )}
 
                   {/* Selling Price */}
                   <td className="p-4 font-mono text-purple-400">

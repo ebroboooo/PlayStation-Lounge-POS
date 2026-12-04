@@ -5,8 +5,9 @@ import { ReceiptRepository } from '../repositories/ReceiptRepository';
 import { SessionRepository } from '../repositories/SessionRepository';
 import { SessionService } from './SessionService';
 import { PaymentMethod, Receipt, SessionItem } from '../types';
+import { CustomerService } from './CustomerService';
 
-const SEED_FLAG = 'demo_seed_v3';
+const SEED_FLAG = 'demo_seed_v4';
 
 // Small deterministic random generator so the demo always looks the same
 const makeRandom = (seed: number) => () => {
@@ -23,7 +24,7 @@ export async function seedDemoData(): Promise<void> {
   if (localStorage.getItem(SEED_FLAG)) return;
 
   // Start from a clean slate so old saved demo data cannot clash
-  for (const store of ['settings', 'rooms', 'sessions', 'inventory', 'receipts', 'audit_logs', 'backups']) {
+  for (const store of ['settings', 'rooms', 'sessions', 'inventory', 'receipts', 'audit_logs', 'backups', 'customers', 'customer_ledger']) {
     await IndexedDBManager.clear(store);
   }
   await IndexedDBManager.initializeSeedData();
@@ -123,6 +124,24 @@ export async function seedDemoData(): Promise<void> {
       if (saved) await SessionRepository.save({ ...saved, startTime: now - l.mins * minute });
     } catch (err) {
       console.error('Demo session failed', err);
+    }
+  }
+
+  // Customer tabs: a few regulars with money still owed
+  const tabs: { name: string; phone: string; charge: number; paid: number; note: string }[] = [
+    { name: 'عم صابر', phone: '01001234567', charge: 240, paid: 100, note: 'غرفة 3 + مشروبات' },
+    { name: 'محمد الشاب', phone: '01122334455', charge: 145, paid: 0, note: 'غرفة 1 ساعتين' },
+    { name: 'أحمد جيمنج', phone: '01233445566', charge: 320, paid: 200, note: 'غرفة 5 + سفن أب' },
+    { name: 'حسن', phone: '', charge: 60, paid: 0, note: 'شاي وشيبس' },
+    { name: 'كريم VIP', phone: '01099887766', charge: 480, paid: 480, note: 'فاتورة قاعة كبار الشخصيات' }
+  ];
+  for (const tab of tabs) {
+    try {
+      const customer = await CustomerService.create(tab.name, tab.phone || undefined);
+      await CustomerService.addCharge(customer.id, tab.charge, tab.note);
+      if (tab.paid > 0) await CustomerService.addPayment(customer.id, tab.paid, 'دفعة');
+    } catch (err) {
+      console.error('Demo customer failed', err);
     }
   }
 

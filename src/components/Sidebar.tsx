@@ -22,7 +22,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
   ];
 
   return (
-    <aside className="w-64 border-r border-zinc-800 bg-zinc-950 flex flex-col justify-between p-4 h-[calc(100vh-4rem)] sticky top-16">
+    <aside className="sticky top-16 flex h-[calc(100vh-4rem)] w-20 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-2 lg:w-60 lg:p-4 xl:w-64">
       {/* Menu List */}
       <nav className="flex flex-col gap-2">
         {menuItems
@@ -34,26 +34,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`flex items-center gap-3 w-full rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-250 cursor-pointer ${
+                title={item.label}
+                className={`flex w-full items-center justify-center gap-3 rounded-xl px-2 py-3 text-sm font-semibold transition-all duration-250 cursor-pointer lg:justify-start lg:px-4 ${
                   isActive
                     ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
                     : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'
                 }`}
               >
-                <Icon className={`h-5 w-5 ${isActive ? 'text-white' : 'text-purple-400'}`} />
-                <span>{item.label}</span>
+                <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-white' : 'text-purple-400'}`} />
+                <span className="hidden lg:block">{item.label}</span>
               </button>
             );
           })}
       </nav>
 
       {/* Logged User Info */}
-      <div className="rounded-xl bg-zinc-900/60 p-4 border border-zinc-800 flex items-center gap-3">
+      <div className="hidden items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 lg:flex">
         <div className="rounded-lg bg-purple-500/10 p-2 text-purple-400">
           <User className="h-5 w-5" />
         </div>
         <div>
-          <p className="text-[10px] uppercase font-bold tracking-widest text-zinc-500">
+          <p className="text-xs uppercase font-bold tracking-widest text-zinc-500">
             {t('switchRole')}
           </p>
           <h4 className="text-xs font-bold text-white">

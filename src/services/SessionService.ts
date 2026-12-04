@@ -1,3 +1,4 @@
+import { getCurrentRole } from '../context/RoleContext';
 import { Session, Room, InventoryItem, DiscountType, SessionItem } from '../types';
 import { SessionRepository } from '../repositories/SessionRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
@@ -303,6 +304,17 @@ export class SessionService {
     return session;
   }
 
+  /** Cashier discount hard cap: 10% of the subtotal. Admin is unlimited. Checked when the action runs. */
+  public static readonly CASHIER_MAX_DISCOUNT_PERCENT = 10;
+
+  public static enforceDiscountCap(subtotal: number, discountValue: number, discountType: DiscountType): void {
+    if (!Number.isFinite(discountValue) || discountValue < 0) throw new Error('INVALID_DISCOUNT');
+    if (getCurrentRole() === 'admin') return;
+    const amount = discountType === 'percentage' ? subtotal * (discountValue / 100) : discountValue;
+    const cap = subtotal * (this.CASHIER_MAX_DISCOUNT_PERCENT / 100);
+    if (amount > cap + 0.01) throw new Error('DISCOUNT_CAP');
+  }
+
   public static async updateSessionDiscounts(
     sessionId: string,
     discountValue: number,
@@ -312,6 +324,9 @@ export class SessionService {
     const session = await SessionRepository.getById(sessionId);
     if (!session) throw new Error('Session not found');
     if (session.status === 'completed') throw new Error('Session is completed');
+
+    const base = this.calculateCharges({ ...session, discountValue: 0, discountType: 'fixed' });
+    this.enforceDiscountCap(base.roomCharges + base.itemCharges, discountValue, discountType);
 
     session.discountValue = discountValue;
     session.discountType = discountType;

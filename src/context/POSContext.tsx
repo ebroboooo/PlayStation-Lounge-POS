@@ -293,6 +293,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else {
       discountAmount = discountValue;
     }
+    SessionService.enforceDiscountCap(subtotal, discountValue, discountType);
     const finalTotal = Math.max(0, subtotal - discountAmount);
 
     const receipt: Receipt = {

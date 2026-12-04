@@ -4,7 +4,7 @@ import { isDemoHost } from './demo';
 export const getDefaultSettings = (): SystemSettings => {
   const demo = isDemoHost();
   return {
-    businessName: demo ? 'لاونج بلايستيشن' : 'PlayStation Lounge',
+    businessName: 'LoungeLink POS',
     currency: 'EGP',
     receiptFooter: demo ? 'شكراً لزيارتكم! نتشرف بزيارتكم تاني.' : 'Thank you for playing with us! Visit us again soon.',
     language: 'ar',

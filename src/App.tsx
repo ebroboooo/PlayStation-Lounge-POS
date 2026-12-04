@@ -10,13 +10,18 @@ import { InventoryView } from './components/InventoryView';
 import { ReceiptsView } from './components/ReceiptsView';
 import { AuditLogsView } from './components/AuditLogsView';
 import { SettingsView } from './components/SettingsView';
-import { RefreshCw, Play, ShieldAlert } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { trackScreen } from './utils/errorReport';
 
 const AppContent: React.FC = () => {
   const { loading, currentShift } = usePOS();
-  const { t, language } = useTranslation();
   const { role, canAccessAuditLogs, canChangeSettings } = useRole();
   const [activeTab, setActiveTab] = useState<string>('rooms');
+
+  // Tell the error report which screen the cashier was on.
+  useEffect(() => {
+    trackScreen(activeTab);
+  }, [activeTab]);
 
   // Enforce role-based access security on active view
   useEffect(() => {

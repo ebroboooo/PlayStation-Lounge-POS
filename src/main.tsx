@@ -23,3 +23,11 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   });
 }
 
+
+// Permission refusals thrown by POS actions are shown to the user instead of failing silently.
+window.addEventListener('unhandledrejection', (e) => {
+  if (e.reason instanceof Error && e.reason.message === 'PERMISSION_DENIED') {
+    e.preventDefault();
+    alert('Permission Denied: Admin access required / تم رفض الإذن: مطلوب صلاحيات مدير النظام');
+  }
+});

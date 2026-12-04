@@ -1,4 +1,5 @@
 import { IndexedDBManager } from '../db/db';
+import { assertAdmin } from '../context/RoleContext';
 
 const KEY = 'admin_auth';
 const ITER = 150000;
@@ -32,6 +33,7 @@ export class AuthService {
     return (await derive(password, fromHex(rec.salt), rec.iter)) === rec.hash;
   }
   static async changePassword(oldPw: string, newPw: string): Promise<boolean> {
+    assertAdmin();
     if (!(await this.verify(oldPw))) return false;
     await this.setPassword(newPw);
     return true;

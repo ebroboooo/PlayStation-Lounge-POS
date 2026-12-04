@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Room, Session, InventoryItem, Receipt, AuditLog, SystemSettings, Backup, DiscountType, PaymentMethod, ShiftReport } from '../types';
+import { assertAdmin, getCurrentRole } from './RoleContext';
 import { IndexedDBManager } from '../db/db';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { SessionRepository } from '../repositories/SessionRepository';
@@ -351,6 +352,15 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Configurations
   const updateRoomConfig = async (room: Room) => {
+    if (getCurrentRole() !== 'admin') {
+      // Cashier may only change a room's status (maintenance lock/unlock), nothing else.
+      const existing = rooms.find(r => r.id === room.id);
+      if (!existing || existing.name !== room.name || existing.category !== room.category ||
+          existing.hourlyRate !== room.hourlyRate || existing.icon !== room.icon || existing.color !== room.color) {
+        throw new Error('PERMISSION_DENIED');
+      }
+      if (existing.status === 'Active' || existing.status === 'Paused') throw new Error('PERMISSION_DENIED');
+    }
     await RoomRepository.save(room);
     await refreshRooms();
     await AuditLogRepository.log(role, 'Edit Pricing', `Modified configurations for ${room.name} (${room.category}). Rate: $${room.hourlyRate}/hr.`);
@@ -358,6 +368,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addRoom = async (room: Room) => {
+    assertAdmin();
     await RoomRepository.save(room);
     await refreshRooms();
     await AuditLogRepository.log(role, 'Edit Pricing', `Added room ${room.name} (${room.category}). Rate: $${room.hourlyRate}/hr.`);
@@ -365,6 +376,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteRoom = async (roomId: string) => {
+    assertAdmin();
     const room = rooms.find(r => r.id === roomId);
     if (!room) return;
     if (activeSessions[roomId] || room.status === 'Active' || room.status === 'Paused') {
@@ -377,6 +389,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const bulkApplyRate = async (rate: number) => {
+    assertAdmin();
     const updatedRooms = rooms.map(r => ({ ...r, hourlyRate: rate }));
     for (const r of updatedRooms) {
       await RoomRepository.save(r);
@@ -387,6 +400,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const saveSettings = async (newSettings: SystemSettings) => {
+    assertAdmin();
     await SettingRepository.saveSettings(newSettings);
     setSettings(newSettings);
     await AuditLogRepository.log(role, 'Change Settings', 'Updated system preferences and localizations.');
@@ -395,6 +409,14 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Inventory Operations
   const saveInventoryItem = async (item: InventoryItem) => {
+    if (getCurrentRole() !== 'admin') {
+      // Cashier may only adjust stock / favorites, never names, prices or categories, and cannot create items.
+      const existing = inventory.find(i => i.id === item.id);
+      if (!existing || existing.nameEnglish !== item.nameEnglish || existing.nameArabic !== item.nameArabic ||
+          existing.sellingPrice !== item.sellingPrice || existing.costPrice !== item.costPrice || existing.category !== item.category) {
+        throw new Error('PERMISSION_DENIED');
+      }
+    }
     await InventoryRepository.save(item);
     await refreshInventory();
     await AuditLogRepository.log(role, 'Edit Inventory', `Saved inventory item ${item.nameEnglish} (Stock: ${item.stockQuantity}).`);
@@ -402,6 +424,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteInventoryItem = async (id: string) => {
+    assertAdmin();
     const item = inventory.find(i => i.id === id);
     await InventoryRepository.delete(id);
     await refreshInventory();
@@ -419,6 +442,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const restoreBackup = async (backupId: string) => {
+    assertAdmin();
     await BackupService.restoreFromBackup(backupId, role);
     
     // Reload state after restoration
@@ -440,6 +464,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const importBackupFile = async (jsonString: string) => {
+    assertAdmin();
     await BackupService.restoreFromJSON(jsonString, role);
     
     // Reload state after import restoration
@@ -460,6 +485,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteBackup = async (backupId: string) => {
+    assertAdmin();
     await BackupService.deleteBackup(backupId);
     await refreshBackups();
   };

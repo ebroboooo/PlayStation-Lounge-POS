@@ -11,17 +11,23 @@ interface RoleContextType {
   canDelete: boolean;
 }
 
+// The admin role lives in memory only: it is never saved to localStorage, so a reload
+// returns to Cashier and editing storage cannot grant admin. Actions read this at the
+// moment they run (not a value captured earlier by the UI).
+let currentRole: EmployeeRole = 'cashier';
+export const getCurrentRole = (): EmployeeRole => currentRole;
+export const assertAdmin = (): void => {
+  if (currentRole !== 'admin') throw new Error('PERMISSION_DENIED');
+};
+
 const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
 export const RoleProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [role, setRoleState] = useState<EmployeeRole>(() => {
-    const saved = localStorage.getItem('v30_pos_role');
-    return (saved as EmployeeRole) || 'cashier';
-  });
+  const [role, setRoleState] = useState<EmployeeRole>('cashier');
 
   const setRole = (newRole: EmployeeRole) => {
+    currentRole = newRole;
     setRoleState(newRole);
-    localStorage.setItem('v30_pos_role', newRole);
   };
 
   const isAdmin = role === 'admin';

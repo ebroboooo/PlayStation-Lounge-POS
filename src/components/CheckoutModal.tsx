@@ -4,7 +4,7 @@ import { useTranslation } from '../context/TranslationContext';
 import { Room, Session, DiscountType, PaymentMethod, Receipt } from '../types';
 import { useRole } from '../context/RoleContext';
 import { SessionService } from '../services/SessionService';
-import { Banknote, Check, CreditCard, Wallet, Printer, Receipt as ReceiptIcon, X, Minus, Trash2 } from 'lucide-react';
+import { Banknote, Check, CreditCard, Wallet, Printer, Receipt as ReceiptIcon, X, Minus, Trash2, NotebookPen, UserPlus } from 'lucide-react';
 import { money, currencyLabel } from '../utils/money';
 
 interface CheckoutModalProps {
@@ -17,7 +17,7 @@ interface CheckoutContentProps extends CheckoutModalProps {
 }
 
 const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, onClose }) => {
-  const { checkoutSession, removeSessionItem, settings } = usePOS();
+  const { checkoutSession, removeSessionItem, settings, customers, createCustomer } = usePOS();
   const { t, language } = useTranslation();
   const { role } = useRole();
   // Local calculation states
@@ -25,6 +25,12 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
   const [discountType, setDiscountType] = useState<DiscountType>(() => session?.discountType || 'fixed');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [notes, setNotes] = useState<string>(() => session?.notes || '');
+  // Customer tab (حساب آجل)
+  const [customerId, setCustomerId] = useState<string>('');
+  const [newCustomerName, setNewCustomerName] = useState('');
+  const [addingCustomer, setAddingCustomer] = useState(false);
+  const [customerError, setCustomerError] = useState('');
+  const tabMissing = paymentMethod === 'tab' && !customerId;
   
   // Real-time calculation outputs
   const [roomCharges, setRoomCharges] = useState(0);
@@ -76,9 +82,13 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
 
   const handleCheckout = async (shouldPrint: boolean) => {
     if (isProcessing) return;
+    if (paymentMethod === 'tab' && !customerId) {
+      setCustomerError(language === 'ar' ? 'اختار العميل اللي هياخد آجل' : 'Pick the customer for this tab');
+      return;
+    }
     setIsProcessing(true);
     try {
-      const receipt = await checkoutSession(room.id, discountVal, discountType, paymentMethod, notes);
+      const receipt = await checkoutSession(room.id, discountVal, discountType, paymentMethod, notes, customerId || undefined);
       if (shouldPrint) {
         setPendingPrint(true);
         setFinalizedReceipt(receipt);
@@ -258,7 +268,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
                 {/* Payment Methods */}
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-zinc-400">{t('paymentMethod')}</label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-4 gap-2">
                     <button
                       type="button"
                       onClick={() => setPaymentMethod('cash')}
@@ -295,8 +305,77 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
                       <Wallet className="h-5 w-5" />
                       <span className="text-xs font-bold">{t('wallet')}</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('tab')}
+                      className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 cursor-pointer ${
+                        paymentMethod === 'tab'
+                          ? 'border-amber-500 bg-amber-500/10 text-white'
+                          : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700'
+                      }`}
+                    >
+                      <NotebookPen className="h-5 w-5" />
+                      <span className="text-xs font-bold">{t('tab')}</span>
+                    </button>
                   </div>
                 </div>
+
+                {/* Customer picker, only for a tab */}
+                {paymentMethod === 'tab' && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-2">
+                    <label className="block text-xs font-semibold text-amber-200/90">
+                      {language === 'ar' ? 'على حساب مين؟' : 'Whose tab?'}
+                    </label>
+                    <select
+                      value={customerId}
+                      onChange={(e) => { setCustomerId(e.target.value); setCustomerError(''); }}
+                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    >
+                      <option value="">{language === 'ar' ? 'اختار عميل...' : 'Pick a customer...'}</option>
+                      {customers.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}{c.phone ? ` · ${c.phone}` : ''}</option>
+                      ))}
+                    </select>
+                    {addingCustomer ? (
+                      <div className="flex gap-2">
+                        <input
+                          value={newCustomerName}
+                          onChange={(e) => setNewCustomerName(e.target.value)}
+                          placeholder={language === 'ar' ? 'اسم العميل الجديد' : 'New customer name'}
+                          className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!newCustomerName.trim()) return;
+                            const created = await createCustomer(newCustomerName);
+                            setCustomerId(created.id);
+                            setNewCustomerName('');
+                            setAddingCustomer(false);
+                            setCustomerError('');
+                          }}
+                          className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-500 cursor-pointer"
+                        >
+                          {language === 'ar' ? 'حفظ' : 'Save'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAddingCustomer(true)}
+                        className="flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        {t('newCustomer')}
+                      </button>
+                    )}
+                    {customerError && <p className="text-xs font-semibold text-rose-400">{customerError}</p>}
+                    <p className="text-xs text-zinc-400">
+                      {language === 'ar' ? 'المبلغ هيتسجل على حسابه، مش في الدرج.' : 'The bill goes on his account, not the drawer.'}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Billing totals panel */}
@@ -324,7 +403,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
                 <div className="mt-4 grid grid-cols-1 gap-2">
                   <button
                     onClick={() => handleCheckout(true)}
-                    disabled={isProcessing || overCap}
+                    disabled={isProcessing || overCap || tabMissing}
                     className="w-full rounded-xl bg-purple-600 hover:bg-purple-500 text-white py-3 text-xs font-bold transition-all shadow-lg shadow-purple-600/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     <Printer className="h-4 w-4" />
@@ -332,7 +411,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
                   </button>
                   <button
                     onClick={() => handleCheckout(false)}
-                    disabled={isProcessing || overCap}
+                    disabled={isProcessing || overCap || tabMissing}
                     className="w-full rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white py-3 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {t('checkoutWithoutPrinting')}
@@ -469,7 +548,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
                 </div>
                 <div className="flex justify-between">
                   <span>Payment Method:</span>
-                  <span className="uppercase">{finalizedReceipt.paymentMethod}</span>
+                  <span className="uppercase">{finalizedReceipt.paymentMethod === 'tab' ? t('tab') : finalizedReceipt.paymentMethod}</span>
                 </div>
               </div>
 

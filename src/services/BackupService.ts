@@ -7,7 +7,48 @@ import { ReceiptRepository } from '../repositories/ReceiptRepository';
 import { AuditLogRepository } from '../repositories/AuditLogRepository';
 import { SettingRepository } from '../repositories/SettingRepository';
 
+const LAST_EXPORT_KEY = 'loungelink_last_backup_at';
+
 export class BackupService {
+  /** Writes the whole lounge to one JSON file the owner keeps on a flash drive. */
+  public static async exportToFile(role: 'admin' | 'cashier' = 'admin'): Promise<void> {
+    const backup = await this.createBackup('manual', role);
+    const blob = new Blob([backup.data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const d = new Date();
+    const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `LoungLink-backup-${stamp}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+    localStorage.setItem(LAST_EXPORT_KEY, String(Date.now()));
+  }
+
+  /** When the lounge last had a copy taken off the device, or null if never. */
+  public static async getLastBackupAt(): Promise<number | null> {
+    const stored = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0);
+    const backups = await this.getAllBackups();
+    const newest = backups.length ? backups[0].timestamp : 0;
+    const best = Math.max(stored, newest);
+    return best > 0 ? best : null;
+  }
+
+  /** Counts inside a backup file, so the restore warning can say what will be replaced. */
+  public static describeBackup(jsonString: string): { rooms: number; inventory: number; receipts: number; sessions: number; exportedAt: number | null } {
+    const data = JSON.parse(jsonString);
+    const exportedAt = typeof data?.exportedAt === 'number' ? data.exportedAt : null;
+    return {
+      rooms: Array.isArray(data?.rooms) ? data.rooms.length : 0,
+      inventory: Array.isArray(data?.inventory) ? data.inventory.length : 0,
+      receipts: Array.isArray(data?.receipts) ? data.receipts.length : 0,
+      sessions: Array.isArray(data?.sessions) ? data.sessions.length : 0,
+      exportedAt
+    };
+  }
+
   /**
    * Generates a full system backup and saves it in IndexedDB.
    * Auto-prunes older backups to keep at most 10.

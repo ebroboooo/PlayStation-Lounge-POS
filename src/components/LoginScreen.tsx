@@ -11,7 +11,7 @@ interface LoginScreenProps {
 
 const TEXT = {
   ar: {
-    title: 'PlayStation Lounge',
+    title: 'LoungeLink POS',
     subtitle: 'نظام كاشير الصالة · يشتغل من غير إنترنت',
     manager: 'مدير',
     cashier: 'كاشير',
@@ -29,7 +29,7 @@ const TEXT = {
     langToggle: 'English'
   },
   en: {
-    title: 'PlayStation Lounge',
+    title: 'LoungeLink POS',
     subtitle: 'Lounge POS · works with no internet',
     manager: 'Manager',
     cashier: 'Cashier',

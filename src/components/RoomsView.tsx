@@ -508,6 +508,7 @@ export const RoomsView: React.FC = () => {
                 <input
                   type="text"
                   value={editingRoom.name}
+                  disabled={!canChangeSettings}
                   onChange={(e) => setEditingRoom({ ...editingRoom, name: e.target.value })}
                   className="w-full rounded-lg bg-zinc-900 px-3.5 py-2 text-sm text-white border border-zinc-850 focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
@@ -532,6 +533,7 @@ export const RoomsView: React.FC = () => {
                 <label className="mb-1.5 block text-xs font-semibold text-zinc-400">{t('roomCategory')}</label>
                 <select
                   value={editingRoom.category}
+                  disabled={!canChangeSettings}
                   onChange={(e) => setEditingRoom({ ...editingRoom, category: e.target.value as RoomCategory })}
                   className="w-full rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white border border-zinc-850 focus:outline-none"
                 >
@@ -550,6 +552,7 @@ export const RoomsView: React.FC = () => {
                     <button
                       key={color}
                       type="button"
+                      disabled={!canChangeSettings}
                       onClick={() => setEditingRoom({ ...editingRoom, color })}
                       className={`h-7 w-7 rounded-full border border-black cursor-pointer ${editingRoom.color === color ? 'ring-2 ring-white scale-110' : ''}`}
                       style={{ backgroundColor: color }}
@@ -568,6 +571,7 @@ export const RoomsView: React.FC = () => {
                       <button
                         key={iconName}
                         type="button"
+                        disabled={!canChangeSettings}
                         onClick={() => setEditingRoom({ ...editingRoom, icon: iconName })}
                         className={`rounded-lg p-2.5 bg-zinc-900 border text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer ${
                           editingRoom.icon === iconName ? 'border-purple-500 text-white bg-purple-500/10' : 'border-zinc-850'
@@ -636,9 +640,13 @@ export const RoomsView: React.FC = () => {
             <button
               onClick={async () => {
                 if (!editingRoom.name.trim()) return;
-                if (isNewRoom) await addRoom(editingRoom);
-                else await updateRoomConfig(editingRoom);
-                closeRoomPanel();
+                try {
+                  if (isNewRoom) await addRoom(editingRoom);
+                  else await updateRoomConfig(editingRoom);
+                  closeRoomPanel();
+                } catch {
+                  setRoomError(t('permissionError'));
+                }
               }}
               className="rounded-lg bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 text-xs font-bold cursor-pointer"
             >

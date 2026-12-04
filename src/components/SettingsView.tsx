@@ -344,7 +344,7 @@ export const SettingsView: React.FC = () => {
                     <div key={bk.id} className="rounded-lg bg-zinc-950 p-2.5 border border-zinc-900 flex justify-between items-center text-xs font-mono">
                       <div className="space-y-0.5">
                         <span className="font-bold text-white">{bk.id.substring(0, 15)}...</span>
-                        <span className="text-zinc-500 block">{new Date(bk.timestamp).toLocaleString()}</span>
+                        <span className="text-zinc-500 block">{new Date(bk.timestamp).toLocaleString(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US')}</span>
                       </div>
                       <div className="flex gap-1">
                         <button

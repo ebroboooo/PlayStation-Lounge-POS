@@ -9,7 +9,7 @@ import { money } from '../utils/money';
 export const InventoryView: React.FC = () => {
   const { inventory, saveInventoryItem, deleteInventoryItem } = usePOS();
   const { t, language } = useTranslation();
-  const { role, canChangePricing, canDelete } = useRole();
+  const { canChangePricing, canDelete } = useRole();
 
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -200,13 +200,13 @@ export const InventoryView: React.FC = () => {
                   <td className="p-4">
                     <div className="flex flex-col">
                       <span className="text-white text-sm font-bold">{item.nameEnglish}</span>
-                      <span className="text-[10px] text-zinc-500 font-mono mt-0.5">{item.nameArabic}</span>
+                      <span className="text-xs text-zinc-500 font-mono mt-0.5">{item.nameArabic}</span>
                     </div>
                   </td>
 
                   {/* Category */}
                   <td className="p-4">
-                    <span className="rounded-full bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 text-[10px] text-zinc-400">
+                    <span className="rounded-full bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 text-xs text-zinc-400">
                       {t(item.category)}
                     </span>
                   </td>
@@ -228,7 +228,7 @@ export const InventoryView: React.FC = () => {
                         {item.stockQuantity}
                       </span>
                       {isLowStock && (
-                        <span className="flex items-center gap-1 rounded bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.2 text-[9px] text-rose-500">
+                        <span className="flex items-center gap-1 rounded bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.2 text-xs text-rose-500">
                           <AlertTriangle className="h-3 w-3" />
                           <span>{t('lowStock')}</span>
                         </span>

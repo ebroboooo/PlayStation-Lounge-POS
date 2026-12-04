@@ -12,6 +12,7 @@ import {
   Settings, ChevronRight, X, AlertCircle, Search,
   Minus, Trash2
 } from 'lucide-react';
+import { money } from '../utils/money';
 
 export const RoomsView: React.FC = () => {
   const { 
@@ -190,7 +191,7 @@ export const RoomsView: React.FC = () => {
                       <div>
                         <h4 className="text-sm font-bold text-white leading-tight">{room.name}</h4>
                         <span className="text-[10px] text-zinc-400 font-medium tracking-wider">
-                          {t(room.category)} • EGP {room.hourlyRate}/hr
+                          {t(room.category)} • {money(room.hourlyRate)}{language === 'ar' ? ' / ساعة' : '/hr'}
                         </span>
                       </div>
                     </div>
@@ -231,7 +232,7 @@ export const RoomsView: React.FC = () => {
                             ></div>
                           </div>
                           <div className="flex justify-between text-[9px] text-zinc-500">
-                            <span>Limit: {session.limitMinutes} min</span>
+                            <span>{language === 'ar' ? `الحد: ${session.limitMinutes} دقيقة` : `Limit: ${session.limitMinutes} min`}</span>
                             <span>{Math.round(elapsed.progress)}%</span>
                           </div>
                         </div>
@@ -240,7 +241,7 @@ export const RoomsView: React.FC = () => {
                       {/* Live Charges Row */}
                       <div className="flex justify-between text-xs pt-1 border-t border-zinc-900">
                         <span className="text-zinc-400">{t('grandTotal')}:</span>
-                        <span className="text-purple-400 font-extrabold">EGP {charges.grandTotal.toFixed(2)}</span>
+                        <span className="text-purple-400 font-extrabold">{money(charges.grandTotal.toFixed(2))}</span>
                       </div>
                     </div>
                   )}
@@ -274,9 +275,9 @@ export const RoomsView: React.FC = () => {
                           {session.items.map(item => (
                             <div key={item.itemId} className="flex items-center justify-between text-[10px] font-mono text-zinc-500 px-1">
                               <span className="truncate flex-1">
-                                {item.quantity}x {language === 'ar' ? item.nameArabic : item.nameEnglish}
+                                {item.quantity}{language === 'ar' ? '×' : 'x'} {language === 'ar' ? item.nameArabic : item.nameEnglish}
                               </span>
-                              <span className="ml-2 shrink-0 text-zinc-400">EGP {(item.quantity * item.sellingPrice).toFixed(2)}</span>
+                              <span className="ml-2 shrink-0 text-zinc-400">{money((item.quantity * item.sellingPrice).toFixed(2))}</span>
                               <button
                                 type="button"
                                 onClick={() => removeSessionItem(room.id, item.itemId, 1)}
@@ -445,7 +446,7 @@ export const RoomsView: React.FC = () => {
                       onClick={() => setLimitMinutesVal(mins)}
                       className="rounded bg-zinc-900 hover:bg-zinc-850 text-[10px] text-zinc-400 py-1 border border-zinc-850 cursor-pointer"
                     >
-                      {mins} min
+                      {language === 'ar' ? `${mins} دقيقة` : `${mins} min`}
                     </button>
                   ))}
                 </div>
@@ -671,7 +672,7 @@ export const RoomsView: React.FC = () => {
                           {language === 'ar' ? item.nameArabic : item.nameEnglish}
                         </span>
                         <span className="text-[10px] text-zinc-500 font-mono">
-                          {item.quantity}x @ EGP {item.sellingPrice.toFixed(2)} = EGP {(item.quantity * item.sellingPrice).toFixed(2)}
+                          {item.quantity}x @ {money(item.sellingPrice.toFixed(2))} = {money((item.quantity * item.sellingPrice).toFixed(2))}
                         </span>
                       </div>
                       <div className="flex items-center gap-1 ml-2 shrink-0">
@@ -740,7 +741,7 @@ export const RoomsView: React.FC = () => {
                           <span className="font-semibold text-zinc-200 text-sm mb-1 text-center group-hover:text-white line-clamp-1">
                             {language === 'ar' ? item.nameArabic : item.nameEnglish}
                           </span>
-                          <span className="text-purple-400 font-bold text-xs">EGP {item.sellingPrice.toFixed(2)}</span>
+                          <span className="text-purple-400 font-bold text-xs">{money(item.sellingPrice.toFixed(2))}</span>
                           {item.stockQuantity <= 0 && (
                             <span className="text-[9px] text-red-500 font-bold mt-1 uppercase">Out of Stock</span>
                           )}

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { ReportService, DashboardStats, StatisticsReport } from '../services/ReportService';
-import { DollarSign, Gamepad2, TrendingUp, Clock, Download, Printer } from 'lucide-react';
+import { Wallet, Gamepad2, TrendingUp, Clock, Download, Printer } from 'lucide-react';
 import { money } from '../utils/money';
 
 export const DashboardView: React.FC = () => {
@@ -161,7 +161,7 @@ export const DashboardView: React.FC = () => {
             <h3 className="text-2xl font-extrabold text-emerald-400 font-mono">{money(dashboardStats.revenueToday.toFixed(2))}</h3>
           </div>
           <div className="rounded-xl bg-emerald-500/10 p-3 text-emerald-400">
-            <DollarSign className="h-6 w-6" />
+            <Wallet className="h-6 w-6" />
           </div>
         </div>
 

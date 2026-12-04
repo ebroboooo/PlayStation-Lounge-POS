@@ -12,7 +12,7 @@ export interface Room {
 }
 
 export type DiscountType = 'percentage' | 'fixed';
-export type PaymentMethod = 'cash' | 'card' | 'wallet';
+export type PaymentMethod = 'cash' | 'card' | 'wallet' | 'tab';
 
 export interface SessionItem {
   itemId: string;
@@ -78,6 +78,24 @@ export interface Receipt {
   timestamp: number; // Checkout timestamp
 }
 
+export interface Customer {
+  id: string;
+  name: string;
+  phone?: string;
+  createdAt: number;
+}
+
+/** One line on a customer's tab: a charge (what he took) or a payment (what he paid). */
+export interface CustomerEntry {
+  id: string;
+  customerId: string;
+  ts: number;
+  kind: 'charge' | 'payment';
+  amount: number;
+  description: string;
+  receiptNumber?: string;
+}
+
 export type EmployeeRole = 'admin' | 'cashier';
 
 export interface AuditLog {
@@ -117,6 +135,7 @@ export interface ShiftReport {
     cash: number;
     card: number;
     wallet: number;
+    tab: number;
   };
   expectedCash: number;
   actualCash: number;
@@ -125,6 +144,8 @@ export interface ShiftReport {
 
 export interface POSDatabase {
   settings: SystemSettings;
+  customers: Customer[];
+  customerLedger: CustomerEntry[];
   rooms: Room[];
   sessions: Session[];
   inventory: InventoryItem[];

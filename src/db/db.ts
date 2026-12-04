@@ -1,6 +1,6 @@
 import { Room, InventoryItem, SystemSettings } from '../types';
 import { getDefaultSettings } from '../utils/defaults';
-import { isDemoHost } from '../utils/demo';
+import { isDemoHost, demoEntryMarked } from '../utils/demo';
 
 const DB_NAME = 'Villa30POS';
 const DB_VERSION = 2;
@@ -158,7 +158,13 @@ export class IndexedDBManager {
       // Seed default settings
       const defaultSettings: SystemSettings = getDefaultSettings();
       await this.put('settings', defaultSettings, 'current_settings');
+    }
 
+    // Rooms and products are seeded on their own emptiness, not on settings:
+    // a settings row already exists on a fresh install, which used to leave a
+    // brand new lounge with no rooms and no products at all.
+    const existingRooms = await this.getAll<Room>('rooms');
+    if (existingRooms.length === 0) {
       // Seed default rooms
       const defaultRooms: Room[] = [
         { id: 'room-1', name: 'غرفة 1', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
@@ -168,7 +174,7 @@ export class IndexedDBManager {
         { id: 'room-5', name: 'غرفة 5', category: 'VIP', hourlyRate: 100, icon: 'Crown', status: 'Available', color: '#22c55e' },
         { id: 'room-6', name: 'غرفة 6', category: 'Standard', hourlyRate: 30, icon: 'Sofa', status: 'Available', color: '#22c55e' }
       ];
-      if (isDemoHost()) {
+      if (isDemoHost() || demoEntryMarked()) {
         defaultRooms.forEach((r, i) => { r.name = `غرفة ${i + 1}`; });
         defaultRooms.push(
           { id: 'room-7', name: 'غرفة 7', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
@@ -178,7 +184,10 @@ export class IndexedDBManager {
       for (const room of defaultRooms) {
         await this.put('rooms', room);
       }
+    }
 
+    const existingInventory = await this.getAll<InventoryItem>('inventory');
+    if (existingInventory.length === 0) {
       // Seed default inventory items
       const defaultInventory: InventoryItem[] = [
         { id: 'inv-1', nameEnglish: 'Pepsi', nameArabic: 'ببسي', category: 'Cold Drinks', costPrice: 10, sellingPrice: 15, stockQuantity: 100, lowStockThreshold: 15, favoriteItem: true, favoriteOrder: 0 },

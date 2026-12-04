@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
-import { Search, Calendar, User, History, AlertTriangle } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 export const AuditLogsView: React.FC = () => {
   const { logs } = usePOS();
@@ -72,7 +72,7 @@ export const AuditLogsView: React.FC = () => {
 
                     {/* Role */}
                     <td className="p-4 whitespace-nowrap">
-                      <span className={`rounded-full px-2.5 py-0.5 text-[9px] font-bold ${
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                         isAdmin 
                           ? 'bg-amber-500/10 text-amber-400' 
                           : 'bg-purple-500/10 text-purple-400'

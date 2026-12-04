@@ -38,7 +38,6 @@ interface POSContextType {
   startSession: (roomId: string, customerName?: string, limitMinutes?: number) => Promise<void>;
   pauseSession: (roomId: string) => Promise<void>;
   resumeSession: (roomId: string) => Promise<void>;
-  addMinutes: (roomId: string, minutes: number) => Promise<void>;
   addSessionItem: (roomId: string, itemId: string, quantity: number) => Promise<void>;
   removeSessionItem: (roomId: string, itemId: string, quantity: number) => Promise<void>;
   updateSessionNotes: (roomId: string, notes: string) => Promise<void>;
@@ -223,14 +222,6 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updated = await SessionService.resumeSession(session.id, role);
     setActiveSessions(prev => ({ ...prev, [roomId]: updated }));
     await refreshRooms();
-    await refreshLogs();
-  };
-
-  const addMinutes = async (roomId: string, minutes: number) => {
-    const session = activeSessions[roomId];
-    if (!session) return;
-    const updated = await SessionService.addMinutes(session.id, minutes, role);
-    setActiveSessions(prev => ({ ...prev, [roomId]: updated }));
     await refreshLogs();
   };
 
@@ -508,7 +499,6 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         startSession,
         pauseSession,
         resumeSession,
-        addMinutes,
         addSessionItem,
         removeSessionItem,
         updateSessionNotes,

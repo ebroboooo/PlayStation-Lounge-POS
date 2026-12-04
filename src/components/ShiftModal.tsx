@@ -79,7 +79,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                 {t('openingCash')}
               </label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-mono">$</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-mono">EGP</span>
                 <input
                   type="number"
                   step="0.01"
@@ -88,7 +88,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                   value={openingInput || ''}
                   onChange={(e) => setOpeningInput(parseFloat(e.target.value) || 0)}
                   placeholder="0.00"
-                  className="w-full rounded-xl bg-zinc-950 px-10 py-3.5 text-lg font-bold text-white border border-zinc-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="w-full rounded-xl bg-zinc-950 pl-14 pr-4 py-3.5 text-lg font-bold text-white border border-zinc-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
                   autoFocus
                 />
               </div>
@@ -150,7 +150,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                 {t('actualCash')}
               </label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-mono">$</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-mono">EGP</span>
                 <input
                   type="number"
                   step="0.01"
@@ -159,7 +159,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                   value={actualInput || ''}
                   onChange={(e) => setActualInput(parseFloat(e.target.value) || 0)}
                   placeholder="0.00"
-                  className="w-full rounded-xl bg-zinc-950 px-10 py-3.5 text-lg font-bold text-white border border-zinc-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  className="w-full rounded-xl bg-zinc-950 pl-14 pr-4 py-3.5 text-lg font-bold text-white border border-zinc-800 focus:outline-none focus:ring-2 focus:ring-rose-500"
                   autoFocus
                 />
               </div>

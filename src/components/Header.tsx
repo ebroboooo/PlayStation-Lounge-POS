@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { useRole, EmployeeRole } from '../context/RoleContext';
-import { Clock, Globe, Shield, RefreshCw, LogOut, Key } from 'lucide-react';
+import { Clock, Globe, Key } from 'lucide-react';
 import { ShiftModal } from './ShiftModal';
 import { AuthService } from '../services/AuthService';
 import { money } from '../utils/money';
@@ -15,7 +15,7 @@ export const Header: React.FC = () => {
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
   const [rolePassword, setRolePassword] = useState('');
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
-  const [roleToSwitch, setRoleToSwitch] = useState<EmployeeRole | null>(null);
+  const [, setRoleToSwitch] = useState<EmployeeRole | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [isFirstRun, setIsFirstRun] = useState(false);
   const [confirmPw, setConfirmPw] = useState('');
@@ -85,36 +85,36 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="glass-panel sticky top-0 z-40 flex h-16 w-full items-center justify-between px-6 border-b border-zinc-800">
+    <header className="glass-panel sticky top-0 z-40 flex h-16 w-full items-center justify-between gap-2 overflow-hidden border-b border-zinc-800 px-3 lg:px-6">
       {/* Brand Logo & Name */}
-      <div className="flex items-center gap-3">
-        <img src="/logo.svg" alt="Logo" className="h-9 w-9 animate-pulse" />
-        <div>
-          <h1 className="text-lg font-bold tracking-wider text-white">
+      <div className="flex min-w-0 items-center gap-2 lg:gap-3">
+        <img src="/logo.svg" alt="Logo" className="h-9 w-9 shrink-0 animate-pulse" />
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-bold tracking-wider text-white lg:text-lg">
             {settings?.businessName || 'PlayStation Lounge'}
           </h1>
-          <p className="text-[10px] text-zinc-400 font-mono">
+          <p className="hidden truncate text-xs font-mono text-zinc-400 lg:block">
             {language === 'ar' ? 'نظام إدارة صالات البلايستيشن' : `${t('dashboard')} • PWA ACTIVE`}
           </p>
         </div>
       </div>
 
       {/* Center Shift Status */}
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2 lg:gap-3">
         {currentShift?.isOpen ? (
           <div className="flex items-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-4 py-1">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping"></span>
             <div className="flex flex-col">
-              <span className="text-xs font-semibold text-emerald-400 leading-tight">
+              <span className="whitespace-nowrap text-xs font-semibold text-emerald-400 leading-tight">
                 {t('shiftOpenSince')}: {new Date(currentShift.openTime).toLocaleTimeString(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
               </span>
-              <span className="text-[10px] text-zinc-400 font-mono">
+              <span className="hidden whitespace-nowrap text-xs font-mono text-zinc-400 lg:block">
                 {t('openingCash')}: {money(currentShift.openingCash.toFixed(2))}
               </span>
             </div>
             <button
               onClick={() => setIsShiftModalOpen(true)}
-              className="ml-2 text-[10px] text-zinc-300 hover:text-white underline"
+              className="ml-2 text-xs text-zinc-300 hover:text-white underline"
             >
               {t('closeShift')}
             </button>
@@ -127,7 +127,7 @@ export const Header: React.FC = () => {
             </span>
             <button
               onClick={() => setIsShiftModalOpen(true)}
-              className="ml-2 text-[10px] text-zinc-300 hover:text-white underline font-bold"
+              className="ml-2 text-xs text-zinc-300 hover:text-white underline font-bold"
             >
               {t('openShift')}
             </button>
@@ -136,9 +136,9 @@ export const Header: React.FC = () => {
       </div>
 
       {/* Right controls */}
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-2 lg:gap-4">
         {/* Live Clock */}
-        <div className="hidden sm:flex items-center gap-2 text-zinc-300 font-mono text-sm">
+        <div className="hidden items-center gap-2 font-mono text-sm text-zinc-300 lg:flex">
           <Clock className="h-4 w-4 text-purple-400" />
           <span>{time}</span>
         </div>
@@ -156,7 +156,7 @@ export const Header: React.FC = () => {
         <div className="flex items-center gap-1.5 rounded-lg bg-zinc-900 p-1 border border-zinc-800">
           <button
             onClick={() => handleRoleClick('cashier')}
-            className={`rounded px-2.5 py-1 text-[11px] font-bold transition-all ${
+            className={`whitespace-nowrap rounded px-2 py-1 text-xs font-bold transition-all ${
               role === 'cashier'
                 ? 'bg-purple-600 text-white shadow-md'
                 : 'text-zinc-400 hover:text-white'
@@ -166,7 +166,7 @@ export const Header: React.FC = () => {
           </button>
           <button
             onClick={() => handleRoleClick('admin')}
-            className={`rounded px-2.5 py-1 text-[11px] font-bold transition-all ${
+            className={`whitespace-nowrap rounded px-2 py-1 text-xs font-bold transition-all ${
               role === 'admin'
                 ? 'bg-amber-600 text-white shadow-md'
                 : 'text-zinc-400 hover:text-white'

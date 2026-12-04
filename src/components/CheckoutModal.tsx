@@ -232,7 +232,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ room, onClose }) =
                             : 'text-zinc-500 hover:text-zinc-300'
                         }`}
                       >
-                        $
+                        EGP
                       </button>
                       <button
                         type="button"

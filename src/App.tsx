@@ -14,7 +14,10 @@ import { RefreshCw } from 'lucide-react';
 import { trackScreen } from './utils/errorReport';
 import { LoginScreen } from './components/LoginScreen';
 import { DemoExpiredScreen } from './components/DemoExpiredScreen';
+import { SetupScreen } from './components/SetupScreen';
 import { LoginSession, readSession, writeSession, demoExpiredNow } from './services/LoginService';
+import { AuthService } from './services/AuthService';
+import { isDemoHost } from './utils/demo';
 import { useDemoClock } from './utils/demoClock';
 
 const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
@@ -98,7 +101,23 @@ const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 function App() {
   const { setRole } = useRole();
   const [session, setSession] = useState<LoginSession | null>(() => readSession());
+  // null until the first-run check answers, so the login form never flashes before setup.
+  const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
   const clock = useDemoClock();
+
+  // A fresh install has no password yet: the owner sets one before anything else.
+  // The hosted demo skips this and uses its own known login.
+  useEffect(() => {
+    if (isDemoHost()) {
+      setNeedsSetup(false);
+      return;
+    }
+    let alive = true;
+    AuthService.isSetUp('admin')
+      .then((done) => { if (alive) setNeedsSetup(!done); })
+      .catch(() => { if (alive) setNeedsSetup(false); });
+    return () => { alive = false; };
+  }, []);
 
   // The signed-in role is what the whole app reads when it checks permissions.
   useEffect(() => {
@@ -108,6 +127,18 @@ function App() {
   // A demo that ran out blocks the whole app, login form included, so logging out
   // and back in with the printed credentials cannot unlock it again.
   if (demoExpiredNow()) return <DemoExpiredScreen />;
+
+  if (needsSetup === null) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-zinc-950 text-white">
+        <RefreshCw className="h-8 w-8 text-purple-500 animate-spin" />
+      </div>
+    );
+  }
+
+  if (needsSetup) {
+    return <SetupScreen onDone={() => setNeedsSetup(false)} />;
+  }
 
   if (!session) {
     return (

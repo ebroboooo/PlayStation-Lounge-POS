@@ -7,10 +7,14 @@ import { ReceiptRepository } from '../repositories/ReceiptRepository';
 import { AuditLogRepository } from '../repositories/AuditLogRepository';
 import { SettingRepository } from '../repositories/SettingRepository';
 import { CustomerRepository } from '../repositories/CustomerRepository';
+import { AuthService } from './AuthService';
 
 const SHIFT_KEY = 'v30_pos_shift';
 
 const LAST_EXPORT_KEY = 'loungelink_last_backup_at';
+
+/** Bumped only if the shape of the file ever changes, so support can tell files apart. */
+const FILE_FORMAT = 2;
 
 export class BackupService {
   /** Writes the whole lounge to one JSON file the owner keeps on a flash drive. */
@@ -68,8 +72,12 @@ export class BackupService {
     const customerLedger = await CustomerRepository.getAllEntries();
     // The open shift lives in localStorage, not in the database
     const shift = localStorage.getItem(SHIFT_KEY);
+    const timestamp = Date.now();
 
     const backupData = {
+      app: 'LoungeLink POS',
+      format: FILE_FORMAT,
+      exportedAt: timestamp,
       settings,
       rooms,
       sessions,
@@ -80,8 +88,6 @@ export class BackupService {
       customerLedger,
       shift
     };
-
-    const timestamp = Date.now();
     const backup: Backup = {
       id: `backup-${timestamp}-${Math.random().toString(36).substr(2, 5)}`,
       timestamp,
@@ -110,6 +116,16 @@ export class BackupService {
     );
 
     return backup;
+  }
+
+  /**
+   * Keeps a copy of everything on this device before an action that deletes or overwrites
+   * data (deleting a room, an item, a customer tab, re-pricing every room). If the action
+   * then goes wrong, Settings > Backups still holds the state from a moment before it.
+   */
+  public static async snapshotBefore(reason: string, role: 'admin' | 'cashier' = 'admin'): Promise<void> {
+    await this.createBackup('auto', role);
+    await AuditLogRepository.log(role, 'Pre-action Backup', `Saved a copy of the data before: ${reason}`);
   }
 
   public static async getAllBackups(): Promise<Backup[]> {
@@ -153,10 +169,11 @@ export class BackupService {
     // file can never leave the lounge with nothing.
     await this.createBackup('auto', role);
 
-    // Clear existing tables (admin password record is device-local and kept)
-    const authRec = await IndexedDBManager.get<any>('settings', 'admin_auth');
+    // Clear existing tables. The password hashes are device-local: they are not in the
+    // backup file and a restore must never change them.
+    const authRecords = await AuthService.readStoredRecords();
     await IndexedDBManager.clear('settings');
-    if (authRec) await IndexedDBManager.put('settings', authRec, 'admin_auth');
+    await AuthService.restoreStoredRecords(authRecords);
     await IndexedDBManager.clear('rooms');
     await IndexedDBManager.clear('sessions');
     await IndexedDBManager.clear('inventory');

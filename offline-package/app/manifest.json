@@ -2,14 +2,14 @@
   "name": "LoungeLink POS",
   "short_name": "LoungeLink",
   "description": "Offline-first POS for PlayStation lounges and gaming cafes.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#09090b",
   "theme_color": "#09090b",
   "icons": [
     {
-      "src": "/logo.svg",
+      "src": "logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

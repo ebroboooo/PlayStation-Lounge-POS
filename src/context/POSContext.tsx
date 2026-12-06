@@ -410,6 +410,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteCustomer = async (customerId: string) => {
     assertAdmin();
     const customer = customers.find((c) => c.id === customerId);
+    await BackupService.snapshotBefore(`deleting customer tab ${customer?.name || customerId}`, role);
+    await refreshBackups();
     await CustomerRepository.removeEntriesOf(customerId);
     await CustomerRepository.remove(customerId);
     await refreshCustomers();
@@ -448,6 +450,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (activeSessions[roomId] || room.status === 'Active' || room.status === 'Paused') {
       throw new Error('ROOM_HAS_ACTIVE_SESSION');
     }
+    await BackupService.snapshotBefore(`deleting room ${room.name}`, role);
+    await refreshBackups();
     await RoomRepository.delete(roomId);
     await refreshRooms();
     await AuditLogRepository.log(role, 'Edit Pricing', `Deleted room ${room.name}.`);
@@ -456,6 +460,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const bulkApplyRate = async (rate: number) => {
     assertAdmin();
+    await BackupService.snapshotBefore(`applying EGP ${rate}/hr to every room`, role);
+    await refreshBackups();
     const updatedRooms = rooms.map(r => ({ ...r, hourlyRate: rate }));
     for (const r of updatedRooms) {
       await RoomRepository.save(r);
@@ -492,6 +498,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteInventoryItem = async (id: string) => {
     assertAdmin();
     const item = inventory.find(i => i.id === id);
+    await BackupService.snapshotBefore(`deleting inventory item ${item?.nameEnglish || id}`, role);
+    await refreshBackups();
     await InventoryRepository.delete(id);
     await refreshInventory();
     if (item) {

@@ -17,6 +17,9 @@ Modern offline-first PlayStation Lounge Management System for room control, inve
 - Live demo (data stays in your browser): https://play-station-lounge-pos.vercel.app
 - Windows offline package (runs on the lounge PC, no internet needed): [`offline-package/POS-offline-windows.zip`](offline-package/POS-offline-windows.zip). Unzip and run `START-POS.bat`. Note: the launcher has not been tested on a real Windows machine yet.
 - Data is stored in the browser on that PC, so keep regular backups.
+- **First run asks you to set the manager and cashier passwords.** Nothing is hardcoded: the passwords are chosen by the owner, hashed (PBKDF2-SHA256 with a random salt) and stored on that PC only. They are never in the source and never inside a backup file. The hosted demo keeps its own known login (`manager` / `manager`) and never touches a lounge's passwords.
+- **Backups:** Settings exports the whole lounge to one JSON file, imports it back, and keeps automatic copies every 30 minutes and before any delete or bulk overwrite (last 10 kept, restorable in one click).
+- Arabic owner guide (passwords and backups): [`docs/OWNER-GUIDE-AR.md`](docs/OWNER-GUIDE-AR.md)
 
 ### Honest limits (read before you rely on it)
 

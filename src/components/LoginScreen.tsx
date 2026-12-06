@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from '../context/TranslationContext';
-import { ACCOUNTS, LoginRole, LoginSession, startDemoClock, verifyLogin, demoLimitApplies } from '../services/LoginService';
+import { USERS, DEMO_PASSWORD, LoginRole, LoginSession, startDemoClock, verifyLogin, demoLimitApplies } from '../services/LoginService';
 import { resetDemoData } from '../services/DemoSeed';
-import { markDemoEntry } from '../utils/demo';
+import { markDemoEntry, isDemoHost } from '../utils/demo';
 import { Gamepad2, Globe, LogIn, Play, ShieldCheck } from 'lucide-react';
 
 interface LoginScreenProps {
@@ -22,10 +22,14 @@ const TEXT = {
     demo: 'دخول تجريبي',
     demoNote: 'بيانات جاهزة تشوف بيها النظام كله من غير أي إعداد.',
     credentials: 'بيانات الدخول',
+    credentialsDemo: 'بيانات الدخول في النسخة التجريبية',
+    firstRunNote: 'كلمة المرور اللي ظبطتها أول تشغيل. المدير يقدر يغيّرها من الإعدادات.',
     demoLength: 'الدخول التجريبي ١٠ دقايق، وبيبدأ من أول ما تدخل.',
     demoFailed: 'مشكلة في تحضير البيانات التجريبية',
     wrongUser: 'اسم المستخدم مش صح',
     wrongPassword: 'كلمة المرور مش صح',
+    notSetup: 'الدور ده لسه مفيهوش كلمة مرور. المدير يظبطها من الإعدادات.',
+    insecure: 'المتصفح مش بيسمح بتأمين كلمة المرور على العنوان ده. افتح البرنامج من http://localhost:8089.',
     langToggle: 'English'
   },
   en: {
@@ -40,10 +44,14 @@ const TEXT = {
     demo: 'Open the demo',
     demoNote: 'Ready-made data so you can see the whole system with no setup.',
     credentials: 'Sign-in details',
+    credentialsDemo: 'Sign-in details for the demo',
+    firstRunNote: 'The password you set on first run. The manager can change it in Settings.',
     demoLength: 'The demo runs for 10 minutes, starting the moment you enter.',
     demoFailed: 'Could not prepare the demo data',
     wrongUser: 'Wrong username',
     wrongPassword: 'Wrong password',
+    notSetup: 'This role has no password yet. The manager sets it in Settings.',
+    insecure: 'This browser will not let the app secure a password on this address. Open the app on http://localhost:8089.',
     langToggle: 'العربية'
   }
 };
@@ -57,6 +65,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const demoAllowed = demoLimitApplies();
+  const onDemo = isDemoHost();
 
   const pickRole = (next: LoginRole) => {
     setRole(next);
@@ -72,7 +81,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
     try {
       const result = await verifyLogin(role, user, password);
       if (!result.ok) {
-        setError(result.error === 'user' ? t.wrongUser : t.wrongPassword);
+        const message = result.error === 'user'
+          ? t.wrongUser
+          : result.error === 'not_setup'
+            ? t.notSetup
+            : result.error === 'insecure'
+              ? t.insecure
+              : t.wrongPassword;
+        setError(message);
         return;
       }
       onLogin({
@@ -189,17 +205,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             </>
           )}
 
-          {/* Credentials are printed here so nobody gets stuck */}
+          {/* The demo prints its own known pair. A real lounge has no default to print:
+              its passwords were chosen on first run and are stored on this device. */}
           <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-400">
-            <p className="mb-1 font-bold text-zinc-300">{t.credentials}</p>
-            {ACCOUNTS.map((a) => (
-              <p key={a.role} className="flex items-center justify-between gap-2">
-                <span>{language === 'ar' ? a.labelAr : a.labelEn}</span>
+            <p className="mb-1 font-bold text-zinc-300">{onDemo ? t.credentialsDemo : t.credentials}</p>
+            {(['admin', 'cashier'] as LoginRole[]).map((r) => (
+              <p key={r} className="flex items-center justify-between gap-2">
+                <span>{r === 'admin' ? t.manager : t.cashier}</span>
                 <span dir="ltr" className="font-mono text-zinc-300">
-                  {a.user} / {a.password}
+                  {onDemo ? `${USERS[r]} / ${DEMO_PASSWORD[r]}` : USERS[r]}
                 </span>
               </p>
             ))}
+            {!onDemo && <p className="mt-2 leading-5 text-zinc-500">{t.firstRunNote}</p>}
           </div>
 
           {demoAllowed && <p className="mt-3 text-center text-xs text-amber-300/80">{t.demoLength}</p>}

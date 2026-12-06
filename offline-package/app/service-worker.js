@@ -1,74 +1,39 @@
-const CACHE_NAME = 'loungelink-v2';
-const ASSETS = [
-  '/',
-  '/index.html',
-  '/logo.svg',
-  '/manifest.json'
-];
+const CACHE_NAME = 'loungelink-v3';
+const BASE = self.registration.scope;
+const ASSETS = [BASE, BASE + 'index.html', BASE + 'logo.svg', BASE + 'manifest.json'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS);
-    })
-  );
+  e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
+    caches.keys().then((keys) =>
+      Promise.all(keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : undefined)))
+    )
   );
   self.clients.claim();
 });
 
+// Network first, so a new deploy is never hidden behind an old cache.
+// The cache is only the offline fallback.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  
-  // Avoid caching browser extension files or external dev server files
   const url = e.request.url;
-  if (url.includes('chrome-extension') || url.includes('socket.io') || url.includes('@vite') || url.includes('node_modules')) {
-    return;
-  }
+  if (!url.startsWith('http') || url.includes('socket.io') || url.includes('@vite') || url.includes('node_modules')) return;
 
   e.respondWith(
-    caches.match(e.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        // Return cached and update cache in background
-        fetch(e.request)
-          .then((response) => {
-            if (response.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(e.request, response));
-            }
-          })
-          .catch(() => {});
-        return cachedResponse;
-      }
-
-      return fetch(e.request)
-        .then((response) => {
-          if (!response || response.status !== 200) {
-            return response;
-          }
-          const responseToCache = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(e.request, responseToCache);
-          });
-          return response;
-        })
-        .catch(() => {
-          if (e.request.mode === 'navigate') {
-            return caches.match('/');
-          }
-        });
-    })
+    fetch(e.request)
+      .then((response) => {
+        if (response && response.status === 200 && url.startsWith(BASE)) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+        }
+        return response;
+      })
+      .catch(() =>
+        caches.match(e.request).then((hit) => hit || (e.request.mode === 'navigate' ? caches.match(BASE) : undefined))
+      )
   );
 });

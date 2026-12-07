@@ -1,0 +1,6 @@
+{
+  "port": 8098,
+  "bind": "0.0.0.0",
+  "token": "",
+  "staleAfterSeconds": 90
+}

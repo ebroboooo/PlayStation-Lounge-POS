@@ -1,0 +1,12 @@
+{
+  "roomId": "room-1",
+  "bridgeUrl": "http://192.168.1.10:8098/state",
+  "lockPort": 8099,
+  "adminPin": "1234",
+  "pinUnlockMinutes": 15,
+  "pollSeconds": 2,
+  "graceSeconds": 120,
+  "lockWhenIdle": true,
+  "browserPath": "",
+  "openBrowser": true
+}

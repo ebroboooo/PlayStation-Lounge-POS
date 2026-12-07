@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { SystemSettings } from '../types';
-import { AuthService } from '../services/AuthService';
+import { AuthService, MIN_PASSWORD_LENGTH } from '../services/AuthService';
 import { 
   Save, Database, Landmark, Palette, RefreshCw, 
   Trash2, Upload, Download, 
@@ -42,15 +42,30 @@ export const SettingsView: React.FC = () => {
   const [newPw2, setNewPw2] = useState('');
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // Cashier password state (the manager sets it; the cashier never sees this screen)
+  const [cashierPw, setCashierPw] = useState('');
+  const [cashierPw2, setCashierPw2] = useState('');
+  const [cashierMsg, setCashierMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     const ar = language === 'ar';
-    if (newPw.length < 6) return setPwMsg({ ok: false, text: ar ? 'كلمة المرور لازم 6 حروف على الأقل' : 'Password must be at least 6 characters' });
+    if (newPw.length < MIN_PASSWORD_LENGTH) return setPwMsg({ ok: false, text: ar ? `كلمة المرور لازم ${MIN_PASSWORD_LENGTH} حروف على الأقل` : `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
     if (newPw !== newPw2) return setPwMsg({ ok: false, text: ar ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match' });
-    const ok = await AuthService.changePassword(oldPw, newPw);
+    const ok = await AuthService.changePassword('admin', oldPw, newPw);
     if (!ok) return setPwMsg({ ok: false, text: ar ? 'كلمة المرور الحالية خاطئة' : 'Current password is wrong' });
     setOldPw(''); setNewPw(''); setNewPw2('');
     setPwMsg({ ok: true, text: ar ? 'تم تغيير كلمة المرور' : 'Password changed' });
+  };
+
+  const handleSetCashierPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ar = language === 'ar';
+    if (cashierPw.length < MIN_PASSWORD_LENGTH) return setCashierMsg({ ok: false, text: ar ? `كلمة المرور لازم ${MIN_PASSWORD_LENGTH} حروف على الأقل` : `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
+    if (cashierPw !== cashierPw2) return setCashierMsg({ ok: false, text: ar ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match' });
+    await AuthService.setPassword('cashier', cashierPw);
+    setCashierPw(''); setCashierPw2('');
+    setCashierMsg({ ok: true, text: ar ? 'تم ظبط كلمة مرور الكاشير' : 'Cashier password set' });
   };
 
   // File import reference
@@ -278,6 +293,14 @@ export const SettingsView: React.FC = () => {
             <input type="password" required value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder={language === 'ar' ? 'كلمة المرور الجديدة' : 'New password'} className="w-full rounded-lg bg-zinc-950 px-3.5 py-2 text-xs text-white border border-zinc-800 focus:outline-none" />
             <input type="password" required value={newPw2} onChange={(e) => setNewPw2(e.target.value)} placeholder={language === 'ar' ? 'أعد كتابة الجديدة' : 'Confirm new password'} className="w-full rounded-lg bg-zinc-950 px-3.5 py-2 text-xs text-white border border-zinc-800 focus:outline-none" />
             {pwMsg && <p className={`text-xs font-semibold ${pwMsg.ok ? 'text-emerald-400' : 'text-red-500'}`}>{pwMsg.text}</p>}
+            <button type="submit" className="w-full rounded-xl bg-amber-600 hover:bg-amber-500 text-white py-2.5 text-xs font-bold cursor-pointer">{language === 'ar' ? 'حفظ' : 'Save'}</button>
+          </form>
+          <form onSubmit={handleSetCashierPassword} className="glass-panel rounded-2xl border border-zinc-800 p-5 space-y-3">
+            <h3 className="text-sm font-bold text-white">{language === 'ar' ? 'كلمة مرور الكاشير' : 'Cashier Password'}</h3>
+            <p className="text-xs leading-5 text-zinc-500">{language === 'ar' ? 'بتتظبط من هنا، والكاشير مش بيشوف الشاشة دي.' : 'Set from here. The cashier never sees this screen.'}</p>
+            <input type="password" required value={cashierPw} onChange={(e) => setCashierPw(e.target.value)} placeholder={language === 'ar' ? 'كلمة مرور الكاشير الجديدة' : 'New cashier password'} className="w-full rounded-lg bg-zinc-950 px-3.5 py-2 text-xs text-white border border-zinc-800 focus:outline-none" />
+            <input type="password" required value={cashierPw2} onChange={(e) => setCashierPw2(e.target.value)} placeholder={language === 'ar' ? 'أعد كتابتها' : 'Type it again'} className="w-full rounded-lg bg-zinc-950 px-3.5 py-2 text-xs text-white border border-zinc-800 focus:outline-none" />
+            {cashierMsg && <p className={`text-xs font-semibold ${cashierMsg.ok ? 'text-emerald-400' : 'text-red-500'}`}>{cashierMsg.text}</p>}
             <button type="submit" className="w-full rounded-xl bg-amber-600 hover:bg-amber-500 text-white py-2.5 text-xs font-bold cursor-pointer">{language === 'ar' ? 'حفظ' : 'Save'}</button>
           </form>
           <div className="glass-panel rounded-2xl border border-zinc-800 p-5 space-y-4">

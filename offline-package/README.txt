@@ -4,8 +4,11 @@
 التشغيل:
 1) افتح الفولدر ده واضغط دبل كليك على START-POS.bat
 2) هيفتح المتصفح على العنوان http://localhost:8089/ (سيب الشاشة السوداء مفتوحة طول ما بتشتغل. لو قفلتها السيستم يقف).
-3) هتفتح شاشة الدخول: اختار "مدير" واكتب manager / manager (أو "كاشير" و cashier / cashier).
-   غيّر كلمة مرور المدير على طول: الإعدادات > تغيير كلمة مرور المدير.
+3) أول مرة هتفتح شاشة "أول تشغيل": اكتب كلمة مرور المدير وكلمة مرور الكاشير (6 حروف على الأقل، ومختلفين)،
+   واضغط "حفظ وبدء التشغيل". الكلمتين بيتحفظوا على الجهاز ده بس (مشفّرين) — مش في البرنامج ولا على أي سيرفر.
+   بعد كده ادخل بالكلمة اللي كتبتها. تغيير كلمة مرور المدير: الإعدادات > تغيير كلمة مرور المدير.
+   تغيير كلمة مرور الكاشير: الإعدادات > كلمة مرور الكاشير.
+   مفيش استرجاع لكلمة المرور: اكتبها في مكان آمن.
    الكاشير مش بيشوف الأرباح ولا لوحة التحكم ولا سجل العمليات، ومش بيمسح أصناف ولا عملاء ولا فواتير، ومش بيقفل المناوبة، والخصم بتاعه متحدد بـ 10% من الفاتورة.
 
 ملحوظة أماننية (اقراها):
@@ -37,8 +40,10 @@ PlayStation Lounge POS - works offline
 Start:
 1) Open this folder and double-click START-POS.bat
 2) Your browser opens http://localhost:8089/ . Keep the black window open while you work; closing it stops the system.
-3) A login screen opens: pick "Manager" and type manager / manager (or "Cashier" and cashier / cashier).
-   Change the manager password right away: Settings > Change Admin Password.
+3) The first run shows a setup screen: choose a manager password and a cashier password (6+ characters, different from each other)
+   and press "Save and start". Both are hashed and stored on this PC only - never in the program, never on a server.
+   After that, sign in with the password you chose. Change the manager password in Settings > Change Admin Password;
+   change the cashier password in Settings > Cashier Password. There is no password recovery, so write them down.
    The cashier cannot see revenue, the dashboard or the audit log, cannot delete items, customers or receipts, cannot close the shift, and their discount is capped at 10% of the bill.
 
 Security note (please read):

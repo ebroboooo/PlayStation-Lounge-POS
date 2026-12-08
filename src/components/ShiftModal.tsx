@@ -6,6 +6,8 @@ import { Landmark, ArrowRightLeft, Sparkles, Printer } from 'lucide-react';
 import { ShiftReport } from '../types';
 import { ReportService } from '../services/ReportService';
 import { money, currencyLabel } from '../utils/money';
+import { PrintArea } from './PrintArea';
+import { formatSlipDate } from '../utils/printDate';
 
 interface ShiftModalProps {
   onClose: () => void;
@@ -58,6 +60,61 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
   const printShiftReport = () => {
     window.print();
   };
+
+  // Same reconciliation sheet on screen and on paper: the print copy is portalled to <body>.
+  const renderShiftReport = (report: ShiftReport) => (
+    <div className="rounded-xl bg-zinc-950 p-6 border border-zinc-850 font-mono text-xs text-zinc-300 space-y-4 shadow-inner">
+              <div className="text-center border-b border-zinc-800 pb-3">
+                <h2 className="text-sm font-bold text-white">PLAYSTATION LOUNGE</h2>
+                <p className="text-xs text-zinc-500 mt-1">SHIFT RECONCILIATION REPORT</p>
+                <p className="text-xs text-zinc-600 mt-0.5">{formatSlipDate(new Date())}</p>
+              </div>
+
+              <div className="space-y-2 border-b border-zinc-850 pb-3">
+                <div className="flex justify-between">
+                  <span>Opening Cash:</span>
+                  <span className="text-white">{money(report.openingCash.toFixed(2))}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Shift Revenue:</span>
+                  <span className="text-white">{money(report.revenue.toFixed(2))}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2 border-b border-zinc-850 pb-3">
+                <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Payment Breakdown</p>
+                <div className="flex justify-between text-zinc-400">
+                  <span>- Cash:</span>
+                  <span>{money(report.paymentBreakdown.cash.toFixed(2))}</span>
+                </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>- Card:</span>
+                  <span>{money(report.paymentBreakdown.card.toFixed(2))}</span>
+                </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>- Wallet:</span>
+                  <span>{money(report.paymentBreakdown.wallet.toFixed(2))}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <div className="flex justify-between font-bold">
+                  <span>Expected Drawer Cash:</span>
+                  <span className="text-blue-400">{money(report.expectedCash.toFixed(2))}</span>
+                </div>
+                <div className="flex justify-between font-bold">
+                  <span>Actual Counted Cash:</span>
+                  <span className="text-white">{money(report.actualCash.toFixed(2))}</span>
+                </div>
+                <div className="flex justify-between border-t border-zinc-850 pt-2 font-bold text-sm">
+                  <span>Discrepancy:</span>
+                  <span className={report.difference === 0 ? 'text-emerald-400' : report.difference > 0 ? 'text-blue-400' : 'text-rose-500'}>
+                    {money(report.difference.toFixed(2))}
+                  </span>
+                </div>
+              </div>
+            </div>
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md">
@@ -230,7 +287,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
 
         {/* Shift Reconciliation Summary (After close success) */}
         {summaryReport && (
-          <div id="receipt-print-area" className="print:p-0">
+          <div className="print:p-0">
             <div className="mb-6 flex items-center gap-4 no-print">
               <div className="rounded-xl bg-emerald-500/10 p-3 text-emerald-400">
                 <Sparkles className="h-7 w-7" />
@@ -243,57 +300,8 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
               </div>
             </div>
 
-            <div className="rounded-xl bg-zinc-950 p-6 border border-zinc-850 font-mono text-xs text-zinc-300 space-y-4 shadow-inner">
-              <div className="text-center border-b border-zinc-800 pb-3">
-                <h2 className="text-sm font-bold text-white">PLAYSTATION LOUNGE</h2>
-                <p className="text-xs text-zinc-500 mt-1">SHIFT RECONCILIATION REPORT</p>
-                <p className="text-xs text-zinc-600 mt-0.5">{new Date().toLocaleString(dateLocale)}</p>
-              </div>
-
-              <div className="space-y-2 border-b border-zinc-850 pb-3">
-                <div className="flex justify-between">
-                  <span>Opening Cash:</span>
-                  <span className="text-white">{money(summaryReport.openingCash.toFixed(2))}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Shift Revenue:</span>
-                  <span className="text-white">{money(summaryReport.revenue.toFixed(2))}</span>
-                </div>
-              </div>
-
-              <div className="space-y-2 border-b border-zinc-850 pb-3">
-                <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Payment Breakdown</p>
-                <div className="flex justify-between text-zinc-400">
-                  <span>- Cash:</span>
-                  <span>{money(summaryReport.paymentBreakdown.cash.toFixed(2))}</span>
-                </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>- Card:</span>
-                  <span>{money(summaryReport.paymentBreakdown.card.toFixed(2))}</span>
-                </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>- Wallet:</span>
-                  <span>{money(summaryReport.paymentBreakdown.wallet.toFixed(2))}</span>
-                </div>
-              </div>
-
-              <div className="space-y-2 pt-1">
-                <div className="flex justify-between font-bold">
-                  <span>Expected Drawer Cash:</span>
-                  <span className="text-blue-400">{money(summaryReport.expectedCash.toFixed(2))}</span>
-                </div>
-                <div className="flex justify-between font-bold">
-                  <span>Actual Counted Cash:</span>
-                  <span className="text-white">{money(summaryReport.actualCash.toFixed(2))}</span>
-                </div>
-                <div className="flex justify-between border-t border-zinc-850 pt-2 font-bold text-sm">
-                  <span>Discrepancy:</span>
-                  <span className={summaryReport.difference === 0 ? 'text-emerald-400' : summaryReport.difference > 0 ? 'text-blue-400' : 'text-rose-500'}>
-                    {money(summaryReport.difference.toFixed(2))}
-                  </span>
-                </div>
-              </div>
-            </div>
+            {summaryReport && renderShiftReport(summaryReport)}
+            <PrintArea id="receipt-print-area" dir="ltr">{summaryReport && renderShiftReport(summaryReport)}</PrintArea>
 
             <div className="mt-6 flex justify-end gap-2 no-print">
               <button

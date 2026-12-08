@@ -6,6 +6,8 @@ import { useRole } from '../context/RoleContext';
 import { SessionService } from '../services/SessionService';
 import { Banknote, Check, CreditCard, Wallet, Printer, Receipt as ReceiptIcon, X, Minus, Trash2, NotebookPen, UserPlus } from 'lucide-react';
 import { money, currencyLabel } from '../utils/money';
+import { PrintArea } from './PrintArea';
+import { formatSlipDate } from '../utils/printDate';
 
 interface CheckoutModalProps {
   room: Room;
@@ -501,11 +503,11 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
             </div>
 
             {/* Print Only layout template injected in DOM for physical printers */}
-            <div id="receipt-print-area" className="hidden print-only font-mono text-xs p-4 text-black space-y-4">
+            <PrintArea id="receipt-print-area" dir="ltr">
               <div className="text-center space-y-1">
                 <h3 className="text-sm font-bold">{settings.businessName}</h3>
                 <p className="text-xs">PlayStation POS System</p>
-                <p className="text-xs">{new Date(finalizedReceipt.timestamp).toLocaleString(dateLocale)}</p>
+                <p className="text-xs">{formatSlipDate(finalizedReceipt.timestamp)}</p>
               </div>
 
               <div className="border-t border-dashed border-black pt-2 space-y-1">
@@ -585,7 +587,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
                 <p>{settings.receiptFooter}</p>
                 <p>LoungeLink POS</p>
               </div>
-            </div>
+            </PrintArea>
           </div>
         )}
 

@@ -4,6 +4,8 @@ import { useTranslation } from '../context/TranslationContext';
 import { Receipt } from '../types';
 import { Search, Printer, Calendar, User, Gamepad2, X } from 'lucide-react';
 import { money } from '../utils/money';
+import { PrintArea } from './PrintArea';
+import { formatSlipDate } from '../utils/printDate';
 
 export const ReceiptsView: React.FC = () => {
   const { receipts, settings } = usePOS();
@@ -214,11 +216,11 @@ export const ReceiptsView: React.FC = () => {
           </div>
 
           {/* Silent Print area injection */}
-          <div id="receipt-print-area" className="hidden print-only font-mono text-xs p-4 text-black space-y-4">
+          <PrintArea id="receipt-print-area" dir="ltr">
             <div className="text-center space-y-1">
               <h3 className="text-sm font-bold">{settings.businessName}</h3>
               <p className="text-xs">REPRINTED COPY</p>
-              <p className="text-xs">{fmtDateTime(selectedReceipt.timestamp)}</p>
+              <p className="text-xs">{formatSlipDate(selectedReceipt.timestamp)}</p>
             </div>
 
             <div className="border-t border-dashed border-black pt-2 space-y-1">
@@ -294,7 +296,7 @@ export const ReceiptsView: React.FC = () => {
               <p>{settings.receiptFooter}</p>
               <p>LoungeLink POS</p>
             </div>
-          </div>
+          </PrintArea>
         </div>
       )}
 

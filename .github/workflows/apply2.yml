@@ -1,0 +1,31 @@
+name: Apply publish bundle two
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download bundle-tmp2 --pattern bundle2.zip --dir /tmp/b --clobber
+      - name: Apply bundle
+        run: |
+          set -e
+          git config user.name "ebroboooo"
+          git config user.email "ebroboooo@users.noreply.github.com"
+          rm -rf /tmp/b/x && mkdir -p /tmp/b/x
+          unzip -q /tmp/b/bundle2.zip -d /tmp/b/x
+          cp -a /tmp/b/x/. .
+          git rm --ignore-unmatch -q .github/workflows/apply2.yml || true
+          git add -A
+          git commit -m "Mark the device lock as experimental in the docs and the offline package" || echo "nothing to commit"
+          git push origin HEAD:main

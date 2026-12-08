@@ -4,6 +4,7 @@ import { useTranslation } from '../context/TranslationContext';
 import { buildZReport, zReportToText } from '../services/ZReportService';
 import { money } from '../utils/money';
 import { Printer, X, Copy, Check } from 'lucide-react';
+import { PrintArea } from './PrintArea';
 
 export const ZReportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { receipts, currentShift, settings } = usePOS();
@@ -44,6 +45,30 @@ export const ZReportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     }
   };
 
+  // Same rows on screen and on paper: the slip is portalled to <body> for printing.
+  const reportBody = (
+    <div className="space-y-1">
+            <p className="mb-2 text-center text-sm font-bold text-white">{settings.businessName || 'Lounge'} · {t('zReport')}</p>
+            {rows.map(([label, value, strong]) => (
+              <div key={label} className={`flex items-center justify-between gap-3 rounded-lg px-3 py-1.5 ${strong ? 'bg-purple-500/10' : ''}`}>
+                <span className={`text-sm ${strong ? 'font-bold text-white' : 'text-zinc-400'}`}>{label}</span>
+                <span className={`whitespace-nowrap text-sm font-bold ${strong ? 'text-purple-300' : 'text-zinc-200'}`}>{value}</span>
+              </div>
+            ))}
+
+            <div className="mt-3 border-t border-zinc-800 pt-3">
+              <p className="mb-2 text-xs font-bold text-zinc-500">{language === 'ar' ? 'أكثر الأصناف مبيعاً' : 'Top items'}</p>
+              {z.topItems.length === 0 && <p className="text-sm text-zinc-500">{language === 'ar' ? 'لا يوجد' : 'None'}</p>}
+              {z.topItems.map((item) => (
+                <div key={item.name} className="flex items-center justify-between gap-3 px-3 py-1">
+                  <span className="truncate text-sm text-zinc-300">{item.name}</span>
+                  <span className="whitespace-nowrap text-sm text-zinc-400">×{item.quantity} · {money(item.revenue.toFixed(2))}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
       <div className="glass-panel flex max-h-[92vh] w-full max-w-xl flex-col rounded-2xl border border-zinc-700">
@@ -66,26 +91,8 @@ export const ZReportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          <div id="z-print-area" className="space-y-1">
-            <p className="mb-2 text-center text-sm font-bold text-white">{settings.businessName || 'Lounge'} · {t('zReport')}</p>
-            {rows.map(([label, value, strong]) => (
-              <div key={label} className={`flex items-center justify-between gap-3 rounded-lg px-3 py-1.5 ${strong ? 'bg-purple-500/10' : ''}`}>
-                <span className={`text-sm ${strong ? 'font-bold text-white' : 'text-zinc-400'}`}>{label}</span>
-                <span className={`whitespace-nowrap text-sm font-bold ${strong ? 'text-purple-300' : 'text-zinc-200'}`}>{value}</span>
-              </div>
-            ))}
-
-            <div className="mt-3 border-t border-zinc-800 pt-3">
-              <p className="mb-2 text-xs font-bold text-zinc-500">{language === 'ar' ? 'أكثر الأصناف مبيعاً' : 'Top items'}</p>
-              {z.topItems.length === 0 && <p className="text-sm text-zinc-500">{language === 'ar' ? 'لا يوجد' : 'None'}</p>}
-              {z.topItems.map((item) => (
-                <div key={item.name} className="flex items-center justify-between gap-3 px-3 py-1">
-                  <span className="truncate text-sm text-zinc-300">{item.name}</span>
-                  <span className="whitespace-nowrap text-sm text-zinc-400">×{item.quantity} · {money(item.revenue.toFixed(2))}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+                    {reportBody}
+          <PrintArea id="z-print-area">{reportBody}</PrintArea>
 
           <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 no-print">
             <label className="mb-1 block text-xs font-semibold text-zinc-400">

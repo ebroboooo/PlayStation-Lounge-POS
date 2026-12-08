@@ -49,41 +49,59 @@ body {
   background: rgba(161, 161, 170, 0.5);
 }
 
-/* Thermal receipt printing layout rules */
+/* Slip printing: slips are portalled to <body>, so the app shell is hidden in print */
+.print-area {
+  display: none;
+}
+
 @media print {
+  html,
   body {
-    background: white;
-    color: black;
+    background: #fff;
+    color: #000;
   }
+
+  /* Only the slip prints: hide the whole app UI while a slip is on the page */
+  body.has-print-area #root {
+    display: none !important;
+  }
+
   .no-print {
     display: none !important;
   }
+
   .print-only {
     display: block !important;
   }
-  
-  /* Reset page sizing for receipt printing */
-  @page {
-    margin: 0;
-  }
-  
-  #z-print-area {
+
+  .print-area {
+    display: block !important;
     width: 100%;
     margin: 0;
     padding: 0;
     color: #000;
+    background: #fff;
+    /* Small margin so text never sits on the paper edge */
+    box-sizing: border-box;
+    padding: 0 3mm !important;
   }
+
+  /* Slips are laid out for white paper, whatever the on-screen theme is */
+  .print-area *,
   #z-print-area * {
     color: #000 !important;
     background: transparent !important;
   }
 
-  #receipt-print-area {
+  /* Reset page sizing for receipt printing */
+  @page {
+    margin: 0;
+  }
+
+  #z-print-area {
     width: 100%;
     margin: 0;
-    padding: 10px;
-    font-size: 12px;
-    line-height: 1.4;
+    padding: 0;
     color: #000;
   }
 }

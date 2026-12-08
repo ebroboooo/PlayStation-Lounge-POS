@@ -15,6 +15,7 @@ import { CustomerRepository } from '../repositories/CustomerRepository';
 import { CustomerService } from '../services/CustomerService';
 import { useRole } from './RoleContext';
 import { getDefaultSettings } from '../utils/defaults';
+import { DeviceLockService } from '../services/DeviceLockService';
 
 interface ShiftState {
   isOpen: boolean;
@@ -167,6 +168,17 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     return () => clearInterval(interval);
   }, [currentShift]);
+
+  // Publish the room/session state to the device lock bridge on this PC, when the owner
+  // turned it on. The agents on the gaming PCs read it from there and lock their screens.
+  // A missing bridge is ignored: the POS never waits on it.
+  useEffect(() => {
+    if (!settings.deviceLock?.enabled) return;
+    const publish = () => { void DeviceLockService.publish(rooms, activeSessions, settings); };
+    publish();
+    const timer = setInterval(publish, 20000);
+    return () => clearInterval(timer);
+  }, [rooms, activeSessions, settings]);
 
   // Refresh methods
   const refreshRooms = async () => setRooms(await RoomRepository.getAll());

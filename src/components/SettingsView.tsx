@@ -1,12 +1,13 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { usePOS } from '../context/POSContext';
 import { useTranslation } from '../context/TranslationContext';
 import { SystemSettings } from '../types';
 import { AuthService, MIN_PASSWORD_LENGTH } from '../services/AuthService';
+import { DeviceLockService } from '../services/DeviceLockService';
 import { 
   Save, Database, Landmark, Palette, RefreshCw, 
   Trash2, Upload, Download, 
-  ShieldCheck 
+  ShieldCheck, MonitorSmartphone
 } from 'lucide-react';
 import { currencyLabel } from '../utils/money';
 
@@ -42,6 +43,23 @@ export const SettingsView: React.FC = () => {
   const [newPw2, setNewPw2] = useState('');
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // Device lock state (the agents on the gaming PCs read what this POS publishes)
+  const [deviceLock, setDeviceLock] = useState<{ enabled: boolean; bridgeUrl: string; token: string }>({
+    enabled: settings.deviceLock?.enabled ?? false,
+    bridgeUrl: settings.deviceLock?.bridgeUrl || 'http://localhost:8098/state',
+    token: settings.deviceLock?.token || ''
+  });
+  const [deviceLockMsg, setDeviceLockMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Settings arrive from the database after the first render, so follow them once loaded.
+  useEffect(() => {
+    setDeviceLock({
+      enabled: settings.deviceLock?.enabled ?? false,
+      bridgeUrl: settings.deviceLock?.bridgeUrl || 'http://localhost:8098/state',
+      token: settings.deviceLock?.token || ''
+    });
+  }, [settings.deviceLock]);
+
   // Cashier password state (the manager sets it; the cashier never sees this screen)
   const [cashierPw, setCashierPw] = useState('');
   const [cashierPw2, setCashierPw2] = useState('');
@@ -66,6 +84,28 @@ export const SettingsView: React.FC = () => {
     await AuthService.setPassword('cashier', cashierPw);
     setCashierPw(''); setCashierPw2('');
     setCashierMsg({ ok: true, text: ar ? 'تم ظبط كلمة مرور الكاشير' : 'Cashier password set' });
+  };
+
+  const handleSaveDeviceLock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ar = language === 'ar';
+    const url = (deviceLock.bridgeUrl || '').trim();
+    if (deviceLock.enabled && !/^https?:\/\/.+\/state\/?$/.test(url)) {
+      setDeviceLockMsg({ ok: false, text: ar ? 'العنوان لازم يبدأ بـ http:// وينتهي بـ /state' : 'The address must start with http:// and end with /state' });
+      return;
+    }
+    await saveSettings({ ...settings, deviceLock: { ...deviceLock, bridgeUrl: url } });
+    setDeviceLockMsg({ ok: true, text: ar ? 'تم حفظ إعدادات قفل الأجهزة' : 'Device lock settings saved' });
+    setTimeout(() => setDeviceLockMsg(null), 4000);
+  };
+
+  const handleTestBridge = async () => {
+    const ar = language === 'ar';
+    setDeviceLockMsg(null);
+    const result = await DeviceLockService.testConnection(deviceLock.bridgeUrl.trim(), deviceLock.token);
+    setDeviceLockMsg(result.ok
+      ? { ok: true, text: ar ? `متصل بالـ bridge. شايف ${result.message} غرفة.` : `Connected to the bridge. It knows ${result.message} room(s).` }
+      : { ok: false, text: ar ? 'مش قادر أوصل للـ bridge: ' + result.message : 'Cannot reach the bridge: ' + result.message });
   };
 
   // File import reference
@@ -284,6 +324,58 @@ export const SettingsView: React.FC = () => {
             {bulkSuccessMsg && <p className="text-xs text-emerald-400 font-semibold">{bulkSuccessMsg}</p>}
           </form>
         </div>
+
+          {/* Device lock: the agent on each gaming PC reads what this POS publishes */}
+          <form onSubmit={handleSaveDeviceLock} className="glass-panel rounded-2xl border border-zinc-800 p-5 space-y-3">
+            <div className="flex items-center gap-3 border-b border-zinc-900 pb-3">
+              <div className="rounded-lg bg-purple-500/10 p-2 text-purple-400">
+                <MonitorSmartphone className="h-5 w-5" />
+              </div>
+              <h3 className="text-sm font-bold text-white">{language === 'ar' ? 'قفل أجهزة اللعب' : 'Device Lock'}</h3>
+            </div>
+            <p className="text-xs leading-5 text-zinc-500">
+              {language === 'ar'
+                ? 'شغّل bridge.js على جهاز الكاشير وagent.js على كل جهاز لعب (فولدر device-lock في المشروع). البرنامج بيبعت حالة الغرف للسيرفر المحلي ده، وكل جهاز بيقفل شاشته لو مفيش جلسة شغالة أو الوقت خلص.'
+                : 'Run bridge.js on the cashier PC and agent.js on each gaming PC (the device-lock folder in the repo). The POS sends room state to this local address, and each PC locks its own screen when there is no running session or the time is up.'}
+            </p>
+            <label className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5">
+              <span className="text-xs font-semibold text-zinc-300">{language === 'ar' ? 'تشغيل قفل الأجهزة' : 'Enable device lock'}</span>
+              <input
+                type="checkbox"
+                data-testid="device-lock-enabled"
+                checked={deviceLock.enabled}
+                onChange={(e) => setDeviceLock({ ...deviceLock, enabled: e.target.checked })}
+                className="h-4 w-4 accent-purple-600"
+              />
+            </label>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-400">{language === 'ar' ? 'عنوان الـ bridge' : 'Bridge address'}</label>
+              <input
+                type="text"
+                dir="ltr"
+                data-testid="device-lock-url"
+                value={deviceLock.bridgeUrl}
+                onChange={(e) => setDeviceLock({ ...deviceLock, bridgeUrl: e.target.value })}
+                placeholder="http://localhost:8098/state"
+                className="w-full rounded-lg bg-zinc-950 px-3.5 py-2 text-xs text-white border border-zinc-850 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-400">{language === 'ar' ? 'كود الحماية (اختياري)' : 'Shared token (optional)'}</label>
+              <input
+                type="text"
+                dir="ltr"
+                value={deviceLock.token}
+                onChange={(e) => setDeviceLock({ ...deviceLock, token: e.target.value })}
+                className="w-full rounded-lg bg-zinc-950 px-3.5 py-2 text-xs text-white border border-zinc-850 focus:outline-none"
+              />
+            </div>
+            {deviceLockMsg && <p className={`text-xs font-semibold ${deviceLockMsg.ok ? 'text-emerald-400' : 'text-rose-400'}`}>{deviceLockMsg.text}</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={handleTestBridge} className="flex-1 rounded-xl border border-zinc-700 bg-zinc-900 py-2.5 text-xs font-bold text-zinc-300 hover:bg-zinc-800 cursor-pointer">{language === 'ar' ? 'اختبار الاتصال' : 'Test connection'}</button>
+              <button type="submit" className="flex-1 rounded-xl bg-amber-600 hover:bg-amber-500 py-2.5 text-xs font-bold text-white cursor-pointer">{language === 'ar' ? 'حفظ' : 'Save'}</button>
+            </div>
+          </form>
 
         {/* Right: Database Backup Recovery Utilities */}
         <div className="space-y-6">

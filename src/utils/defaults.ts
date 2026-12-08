@@ -15,6 +15,11 @@ export const getDefaultSettings = (): SystemSettings => {
       Active: '#3b82f6',
       Paused: '#f59e0b',
       Maintenance: '#eab308'
+    },
+    deviceLock: {
+      enabled: false,
+      bridgeUrl: 'http://localhost:8098/state',
+      token: ''
     }
   };
 };

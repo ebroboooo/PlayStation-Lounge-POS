@@ -119,6 +119,15 @@ export interface SystemSettings {
     Paused: string;
     Maintenance: string;
   };
+  /**
+   * The device lock agents on the gaming PCs (device-lock/ in the repo). Off by default:
+   * a lounge with no agents behaves exactly like before.
+   */
+  deviceLock?: {
+    enabled: boolean;
+    bridgeUrl: string;
+    token: string;
+  };
 }
 
 export interface Backup {

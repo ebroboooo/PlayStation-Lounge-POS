@@ -13,20 +13,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Download bundle
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release download bundle-tmp --pattern publish-bundle.zip --dir /tmp/b --clobber
-      - name: Apply bundle
+      - name: Remove leftover placeholders and this workflow
         run: |
           set -e
           git config user.name "ebroboooo"
           git config user.email "ebroboooo@users.noreply.github.com"
-          git rm -r --ignore-unmatch -q device-lock || true
-          git rm -q --ignore-unmatch offline-package/app/assets/index-BykS0aoh.js offline-package/app/assets/index-GwVhQibM.css || true
-          rm -rf /tmp/b/x && mkdir -p /tmp/b/x
-          unzip -q /tmp/b/publish-bundle.zip -d /tmp/b/x
-          cp -a /tmp/b/x/. .
+          git rm -r --ignore-unmatch -q .github/workflows/apply-publish.yml || true
+          git rm --ignore-unmatch -q probe.txt probe2.txt || true
+          git rm --ignore-unmatch -q .github/workflows/publish.yml || true
           git add -A
-          git commit -m "Add device lock agent and local bridge; refresh offline package" || echo "nothing to commit"
+          git commit -m "Remove temporary publish helpers" || echo "nothing to commit"
           git push origin HEAD:main

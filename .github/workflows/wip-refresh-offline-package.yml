@@ -1,0 +1,30 @@
+name: wip-refresh-offline-package
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: pull the released package into the repo
+        run: |
+          curl -sSL -o /tmp/rel.zip "https://github.com/ebroboooo/PlayStation-Lounge-POS/releases/download/v1.3.1/LoungeLink-POS-offline-v1.3.1.zip"
+          sha256sum /tmp/rel.zip
+          rm -rf /tmp/x && mkdir -p /tmp/x
+          unzip -q /tmp/rel.zip -d /tmp/x
+          rm -rf offline-package/app
+          cp -r /tmp/x/app offline-package/app
+          cp /tmp/rel.zip offline-package/POS-offline-windows.zip
+          ls -l offline-package/app/assets
+      - name: commit to main
+        run: |
+          git config user.name "ebroboooo"
+          git config user.email "ebroboooo@users.noreply.github.com"
+          git add -A offline-package
+          git diff --cached --stat
+          git commit -m "chore: refresh the offline package with the v1.3.1 build"
+          git push origin main

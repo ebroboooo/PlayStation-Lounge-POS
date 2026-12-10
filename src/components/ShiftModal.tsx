@@ -15,7 +15,7 @@ interface ShiftModalProps {
 }
 
 export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = false }) => {
-  const { currentShift, openShift, closeShift } = usePOS();
+  const { currentShift, openShift, closeShift, activeSessions } = usePOS();
   const { t, language } = useTranslation();
   const { role } = useRole();
   const dateLocale = language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US';
@@ -26,6 +26,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
   });
   const [actualInput, setActualInput] = useState<number>(0);
   const [summaryReport, setSummaryReport] = useState<ShiftReport | null>(null);
+  const [error,setError]=useState('');const [busy,setBusy]=useState(false);
 
   // Live reconciliation stats while typing actual cash
   const [tempExpected, setTempExpected] = useState<number>(0);
@@ -45,16 +46,12 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
 
   const handleOpen = async (e: React.FormEvent) => {
     e.preventDefault();
-    localStorage.setItem('loungelink_last_opening_cash', String(openingInput));
-    await openShift(openingInput);
-    onClose();
+    if(busy)return;setBusy(true);setError('');try{await openShift(openingInput);localStorage.setItem('loungelink_last_opening_cash', String(openingInput));onClose();}catch(e){setError((e as Error).message);}finally{setBusy(false);}
   };
 
   const handleCloseShift = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (role !== 'admin') return;
-    const report = await closeShift(actualInput);
-    setSummaryReport(report);
+    if (role !== 'admin'||busy) return;setBusy(true);setError('');try{const report = await closeShift(actualInput);setSummaryReport(report);}catch(e){setError((e as Error).message);}finally{setBusy(false);}
   };
 
   const printShiftReport = () => {
@@ -129,6 +126,8 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
       <div className="glass-panel w-full max-w-lg rounded-2xl border border-zinc-700 shadow-2xl p-6 relative animate-in fade-in zoom-in-95 duration-200">
         
         {/* If shift is CLOSED (Needs to Open) */}
+        {error&&<p role="alert" className="p-3 text-sm text-rose-400">{error}</p>}
+        {currentShift?.isOpen&&role==='admin'&&Object.keys(activeSessions).length>0&&<p className="p-3 text-sm text-amber-300">{language==='ar'?'أنهِ الجلسات النشطة قبل إغلاق الوردية.':'Complete active sessions before closing the shift.'}</p>}
         {!currentShift?.isOpen && !summaryReport && (
           <form onSubmit={handleOpen}>
             <div className="mb-6 flex items-center gap-4">

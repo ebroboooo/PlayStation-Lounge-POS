@@ -37,6 +37,9 @@ export const RoomsView: React.FC = () => {
   const [customerName, setCustomerName] = useState('');
   const [sessionType, setSessionType] = useState<'open' | 'limit'>('open');
   const [limitMinutesVal, setLimitMinutesVal] = useState<number>(60);
+  const [playMode,setPlayMode] = useState<'single'|'multi'>('single');
+  const [starting,setStarting] = useState(false);
+  const [startError,setStartError] = useState('');
   
   const [selectedRoomForCheckout, setSelectedRoomForCheckout] = useState<Room | null>(null);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
@@ -69,19 +72,19 @@ export const RoomsView: React.FC = () => {
 
   const handleStartSessionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedRoomForStart) return;
-    
-    await startSession(
+    if (!selectedRoomForStart || starting) return;
+    setStarting(true);setStartError('');
+    try { await startSession(
       selectedRoomForStart.id, 
       customerName, 
-      sessionType === 'limit' ? limitMinutesVal : undefined
-    );
+      sessionType === 'limit' ? limitMinutesVal : undefined, playMode
+    ); } catch(error) {setStartError((error as Error).message);return;} finally {setStarting(false);}
     
     // Clear forms
     setSelectedRoomForStart(null);
     setCustomerName('');
     setSessionType('open');
-    setLimitMinutesVal(60);
+    setLimitMinutesVal(60);setPlayMode('single');
   };
 
   const getRoomIcon = (iconName: string) => {
@@ -218,7 +221,7 @@ export const RoomsView: React.FC = () => {
                       <div>
                         <h4 className="text-sm font-bold text-white leading-tight">{room.name}</h4>
                         <span className="text-xs text-zinc-400 font-medium tracking-wider">
-                          {t(room.category)} • {money(room.hourlyRate)}{language === 'ar' ? ' / ساعة' : '/hr'}
+                          {t(room.category)} • {money(session?.hourlyRateAtStart??room.hourlyRate)}{language === 'ar' ? ' / ساعة' : '/hr'}{session?.playMode==='multi'?' · '+(language==='ar'?'جماعي':'Multi'):''}
                         </span>
                       </div>
                     </div>
@@ -326,7 +329,7 @@ export const RoomsView: React.FC = () => {
                     {/* START SESSION */}
                     {room.status === 'Available' && (
                       <button
-                        onClick={() => currentShift?.isOpen && setSelectedRoomForStart(room)}
+                        onClick={() => {if(currentShift?.isOpen){setPlayMode('single');setStartError('');setSelectedRoomForStart(room);}}}
                         disabled={!currentShift?.isOpen}
                         className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
@@ -422,7 +425,7 @@ export const RoomsView: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
           <form 
             onSubmit={handleStartSessionSubmit}
-            className="glass-panel w-96 rounded-2xl border border-zinc-700 p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150"
+            className="glass-panel w-96 max-w-[calc(100vw-24px)] max-h-[92vh] overflow-y-auto rounded-2xl border border-zinc-700 p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex justify-between items-center pb-2 border-b border-zinc-850">
               <h3 className="text-md font-bold text-white">{t('startSession')}: {selectedRoomForStart.name}</h3>
@@ -443,6 +446,7 @@ export const RoomsView: React.FC = () => {
               />
             </div>
 
+            {selectedRoomForStart.multiplayerRate !== undefined && <div><label className="mb-2 block text-xs font-semibold text-zinc-400">{language==='ar'?'نوع اللعب':'Play mode'}</label><div className="grid grid-cols-2 gap-2">{(['single','multi'] as const).map(mode=><button key={mode} type="button" aria-pressed={playMode===mode} onClick={()=>setPlayMode(mode)} className={'rounded-lg border p-3 text-xs '+(playMode===mode?'border-purple-500 bg-purple-500/20 text-white':'border-zinc-700 text-zinc-300')}><span>{mode==='single'?(language==='ar'?'فردي':'Single'):(language==='ar'?'جماعي':'Multiplayer')}</span><br/>{money(mode==='single'?selectedRoomForStart.hourlyRate:selectedRoomForStart.multiplayerRate!)} / {language==='ar'?'ساعة':'hr'}</button>)}</div></div>}
             {/* Type selector */}
             <div>
               <label className="mb-2 block text-xs font-semibold text-zinc-400">{t('sessionType')}</label>
@@ -490,6 +494,8 @@ export const RoomsView: React.FC = () => {
               </div>
             )}
 
+            {sessionType==='limit' && <p className="text-xs text-zinc-400">{language==='ar'?'السعر للمدة المحجوزة بالكامل، بما في ذلك الخروج المبكر.':'The full booked duration is charged, including early checkout.'}</p>}
+            {startError && <p role="alert" className="text-xs text-rose-400">{startError}</p>}
             <div className="flex justify-end gap-2 pt-4 border-t border-zinc-850">
               <button
                 type="button"
@@ -499,8 +505,8 @@ export const RoomsView: React.FC = () => {
                 {t('cancel')}
               </button>
               <button
-                type="submit"
-                className="rounded-lg bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 text-xs font-bold transition-colors cursor-pointer"
+                type="submit" disabled={starting}
+                className="rounded-lg bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {t('startSession')}
               </button>
@@ -511,7 +517,7 @@ export const RoomsView: React.FC = () => {
 
       {/* Room detail Configuration side panel Drawer */}
       {editingRoom && (
-        <div className="fixed inset-y-0 right-0 z-50 w-96 bg-zinc-950 border-l border-zinc-800 shadow-2xl p-6 flex flex-col justify-between animate-in slide-in-from-right duration-250">
+        <div className="fixed inset-y-0 right-0 z-50 w-96 max-w-full overflow-y-auto bg-zinc-950 border-l border-zinc-800 shadow-2xl p-6 flex flex-col justify-between animate-in slide-in-from-right duration-250">
           <div className="space-y-6">
             <div className="flex justify-between items-center pb-3 border-b border-zinc-900">
               <h3 className="text-md font-bold text-white">{isNewRoom ? t('addRoom') : `${t('renameRoom')}: ${editingRoom.name}`}</h3>
@@ -547,6 +553,7 @@ export const RoomsView: React.FC = () => {
                 {!canChangePricing && <p className="text-xs text-amber-500 mt-1">{t('permissionError')}</p>}
               </div>
 
+              <div><label className="mb-1 block text-xs font-semibold text-zinc-400">{language==='ar'?'سعر اللعب الجماعي / ساعة (اختياري)':'Multiplayer hourly rate (optional)'}</label><input type="number" min="0" step="0.01" disabled={!canChangePricing} value={editingRoom.multiplayerRate??''} onChange={e=>setEditingRoom({...editingRoom,multiplayerRate:e.target.value===''?undefined:Number(e.target.value)})} className="w-full rounded-lg bg-zinc-900 px-3.5 py-2 text-sm text-white border border-zinc-850 disabled:opacity-50"/></div>
               {/* Category */}
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-zinc-400">{t('roomCategory')}</label>

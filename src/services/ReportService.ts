@@ -157,10 +157,11 @@ export class ReportService {
   public static async getStatisticsReport(): Promise<StatisticsReport> {
     const receipts = await ReceiptRepository.getAll();
 
-    const sessionCount = receipts.length;
+    const gamingReceipts = receipts.filter(r=>r.kind!=='counter');
+    const sessionCount = gamingReceipts.length;
     
     // Average duration
-    const totalDuration = receipts.reduce((sum, r) => sum + r.duration, 0);
+    const totalDuration = gamingReceipts.reduce((sum, r) => sum + r.duration, 0);
     const averageSessionDurationMinutes = sessionCount > 0 
       ? Math.round((totalDuration / sessionCount) / 60) 
       : 0;
@@ -175,9 +176,9 @@ export class ReportService {
       // Accumulate rooms
       const roomKey = r.roomName;
       const existingRoom = roomMap.get(roomKey) || { count: 0, rev: 0 };
-      roomMap.set(roomKey, {
+      if(r.kind!=='counter') roomMap.set(roomKey, {
         count: existingRoom.count + 1,
-        rev: existingRoom.rev + r.roomCharges + r.items.reduce((s, i) => s + i.quantity * i.sellingPrice, 0)
+        rev: existingRoom.rev + r.total
       });
 
       // Accumulate items

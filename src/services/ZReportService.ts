@@ -1,4 +1,4 @@
-import { Receipt } from '../types';
+import { Receipt, CustomerEntry } from '../types';
 import { money } from '../utils/money';
 
 export interface ZTopItem {
@@ -25,6 +25,8 @@ export interface ZReport {
   hoursSold: number;
   averageTicket: number;
   expectedCash: number;
+  customerCollections: number;
+  grossMargin: number;
   topItems: ZTopItem[];
 }
 
@@ -37,8 +39,9 @@ export const dayBounds = (d: Date = new Date()) => {
   return { start, end };
 };
 
-export const buildZReport = (receipts: Receipt[], openingCash: number, day: Date = new Date()): ZReport => {
-  const { start, end } = dayBounds(day);
+export const buildZReport = (receipts: Receipt[], openingCash: number, day: Date = new Date(), entries:CustomerEntry[] = [], shiftStart?:number): ZReport => {
+  const bounds = dayBounds(day);
+  const start=shiftStart??bounds.start, end=shiftStart===undefined?bounds.end:day.getTime()+1;
   const today = receipts.filter((r) => r.timestamp >= start && r.timestamp < end);
 
   let cash = 0, card = 0, wallet = 0, tab = 0;
@@ -71,7 +74,9 @@ export const buildZReport = (receipts: Receipt[], openingCash: number, day: Date
   }
 
   const totalSales = round2(cash + card + wallet + tab);
-  const expectedCash = round2(openingCash + cash);
+  const customerCollections=round2(entries.filter(e=>e.kind==='payment'&&e.ts>=start&&e.ts<end).reduce((sum,e)=>sum+e.amount,0));
+  const grossMargin=round2(totalSales-today.reduce((sum,r)=>sum+r.items.reduce((cost,i)=>cost+i.quantity*i.costPrice,0),0));
+  const expectedCash = round2(openingCash + cash + customerCollections);
 
   return {
     dayStart: start,
@@ -87,7 +92,9 @@ export const buildZReport = (receipts: Receipt[], openingCash: number, day: Date
     itemSales: round2(itemSales),
     discounts: round2(discounts),
     receiptsCount: today.length,
-    sessionCount: today.length,
+    sessionCount: today.filter(r=>r.kind!=='counter').length,
+    customerCollections,
+    grossMargin,
     hoursSold: round2(seconds / 3600),
     averageTicket: today.length ? round2(totalSales / today.length) : 0,
     expectedCash,
@@ -118,6 +125,8 @@ export const zReportToText = (z: ZReport, businessName: string): string => {
     `عدد الجلسات: ${z.sessionCount}`,
     `ساعات مبيعة: ${z.hoursSold}`,
     `متوسط الفاتورة: ${money(z.averageTicket)}`,
+    `تحصيل ديون نقداً: ${money(z.customerCollections)}`,
+    `المبيعات بعد تكلفة الأصناف: ${money(z.grossMargin)}`,
     `النقدية المتوقعة: ${money(z.expectedCash)}`,
     line,
     'أكثر الأصناف:',

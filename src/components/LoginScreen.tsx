@@ -193,7 +193,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
               </div>
               <button
                 type="button"
-                onClick={handleDemo}
+                data-testid="open-demo" onClick={handleDemo}
                 disabled={busy}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-purple-600 py-3.5 text-base font-bold text-white transition-colors hover:bg-purple-500 disabled:opacity-50"
               >

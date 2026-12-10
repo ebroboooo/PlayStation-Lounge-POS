@@ -14,7 +14,7 @@ export function validateBackup(raw:unknown):Data{
   requireValid(obj(settings)&&str(settings.businessName)&&str(settings.currency)&&typeof settings.receiptFooter==='string'&&one(settings.language,['en','ar'])&&one(settings.printWidth,['58mm','80mm'])&&obj(settings.statusColors),'settings');
   if(raw.format!==undefined)requireValid(raw.format===1||raw.format===2,'unsupported format');
   const validators:Record<string,(v:Obj)=>boolean>={
-    rooms:v=>str(v.id)&&str(v.name)&&one(v.category,['PS5','PS4','VIP','Standard'])&&one(v.status,['Available','Active','Paused','Maintenance'])&&num(v.hourlyRate),
+    rooms:v=>str(v.id)&&str(v.name)&&one(v.category,['PS5','PS4','VIP','Standard'])&&one(v.status,['Available','Active','Paused','Maintenance'])&&num(v.hourlyRate)&&(v.multiplayerRate===undefined||num(v.multiplayerRate)),
     sessions:v=>str(v.id)&&str(v.roomId)&&num(v.startTime)&&num(v.duration)&&num(v.hourlyRateAtStart)&&num(v.totalPausedDuration)&&num(v.discountValue)&&one(v.discountType,['fixed','percentage'])&&one(v.status,['active','paused','completed'])&&items(v.items)&&(v.limitMinutes===undefined||num(v.limitMinutes))&&(v.status!=='paused'||num(v.pauseStart)),
     inventory:v=>str(v.id)&&typeof v.nameEnglish==='string'&&typeof v.nameArabic==='string'&&num(v.costPrice)&&num(v.sellingPrice)&&int(v.stockQuantity)&&num(v.lowStockThreshold)&&one(v.category,['Snacks','Bar','Hot Drinks','Cold Drinks']),
     receipts:v=>str(v.receiptNumber)&&num(v.timestamp)&&num(v.duration)&&num(v.roomCharges)&&num(v.itemCharges)&&num(v.discountAmount)&&num(v.total)&&items(v.items)&&one(v.paymentMethod,['cash','card','wallet','tab']),

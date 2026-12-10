@@ -221,7 +221,7 @@ export const RoomsView: React.FC = () => {
                       <div>
                         <h4 className="text-sm font-bold text-white leading-tight">{room.name}</h4>
                         <span className="text-xs text-zinc-400 font-medium tracking-wider">
-                          {t(room.category)} • {money(room.hourlyRate)}{language === 'ar' ? ' / ساعة' : '/hr'}
+                          {t(room.category)} • {money(session?.hourlyRateAtStart??room.hourlyRate)}{language === 'ar' ? ' / ساعة' : '/hr'}{session?.playMode==='multi'?' · '+(language==='ar'?'جماعي':'Multi'):''}
                         </span>
                       </div>
                     </div>
@@ -517,7 +517,7 @@ export const RoomsView: React.FC = () => {
 
       {/* Room detail Configuration side panel Drawer */}
       {editingRoom && (
-        <div className="fixed inset-y-0 right-0 z-50 w-96 bg-zinc-950 border-l border-zinc-800 shadow-2xl p-6 flex flex-col justify-between animate-in slide-in-from-right duration-250">
+        <div className="fixed inset-y-0 right-0 z-50 w-96 max-w-full overflow-y-auto bg-zinc-950 border-l border-zinc-800 shadow-2xl p-6 flex flex-col justify-between animate-in slide-in-from-right duration-250">
           <div className="space-y-6">
             <div className="flex justify-between items-center pb-3 border-b border-zinc-900">
               <h3 className="text-md font-bold text-white">{isNewRoom ? t('addRoom') : `${t('renameRoom')}: ${editingRoom.name}`}</h3>

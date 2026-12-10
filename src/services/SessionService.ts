@@ -48,7 +48,7 @@ export class SessionService {
     }
 
     // Item charges
-    const itemCharges = session.items.reduce((sum, item) => sum + (item.quantity * item.sellingPrice), 0);
+    let itemCharges = session.items.reduce((sum, item) => sum + (item.quantity * item.sellingPrice), 0);
 
     // Discount charges
     let discountAmount = 0;

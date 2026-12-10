@@ -36,7 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                title={item.label}
+                title={item.label} aria-label={item.label} data-testid={'nav-'+item.id}
                 className={`flex w-full items-center justify-center gap-3 rounded-xl px-2 py-3 text-sm font-semibold transition-all duration-250 cursor-pointer lg:justify-start lg:px-4 ${
                   isActive
                     ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'

@@ -149,7 +149,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md">
-      <div className="glass-panel w-full max-w-2xl rounded-2xl border border-zinc-700 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="glass-panel w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-2xl border border-zinc-700 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
         <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-4 bg-zinc-900/50">

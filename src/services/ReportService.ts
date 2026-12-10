@@ -1,6 +1,7 @@
 import { ShiftReport } from '../types';
 import { ReceiptRepository } from '../repositories/ReceiptRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
+import { CustomerRepository } from '../repositories/CustomerRepository';
 
 export interface DashboardStats {
   activeRoomsCount: number;
@@ -110,13 +111,10 @@ export class ReportService {
     return this.startOfDay(now);
   }
 
-  public static async getCurrentShiftReport(openingCash: number, actualCash: number): Promise<ShiftReport> {
+  public static async getCurrentShiftReport(openingCash: number, actualCash: number, shiftStart = this.revenueWindowStart(new Date()), shiftEnd = Date.now()): Promise<ShiftReport> {
     const receipts = await ReceiptRepository.getAll();
-    const todayMs = this.startOfDay(new Date());
-
-    // We calculate shift revenue based on today's receipts for simplicity,
-    // or since the last shift reset. Let's assume today's receipts.
-    const shiftReceipts = receipts.filter(r => r.timestamp >= todayMs);
+    const shiftReceipts = receipts.filter(r => r.timestamp >= shiftStart && r.timestamp <= shiftEnd);
+    const collections = (await CustomerRepository.getAllEntries()).filter(e => e.kind === 'payment' && e.ts >= shiftStart && e.ts <= shiftEnd).reduce((sum,e)=>sum+e.amount,0);
 
     let cashRevenue = 0;
     let cardRevenue = 0;
@@ -137,11 +135,12 @@ export class ReportService {
       }
     }
 
-    const expectedCash = openingCash + cashRevenue;
+    const expectedCash = openingCash + cashRevenue + collections;
     const difference = actualCash - expectedCash;
 
     return {
       openingCash,
+      customerCollections: Number(collections.toFixed(2)),
       revenue: Number(totalRevenue.toFixed(2)),
       paymentBreakdown: {
         cash: Number(cashRevenue.toFixed(2)),

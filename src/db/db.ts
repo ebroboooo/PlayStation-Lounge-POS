@@ -122,7 +122,8 @@ export class IndexedDBManager {
       const store = transaction.objectStore(storeName);
       const request = key !== undefined ? store.put(value, key) : store.put(value);
 
-      request.onsuccess = () => resolve();
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error ?? new Error('Database transaction aborted'));
       request.onerror = () => reject(request.error);
     });
   }
@@ -134,7 +135,8 @@ export class IndexedDBManager {
       const store = transaction.objectStore(storeName);
       const request = store.delete(key);
 
-      request.onsuccess = () => resolve();
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error ?? new Error('Database transaction aborted'));
       request.onerror = () => reject(request.error);
     });
   }
@@ -146,7 +148,8 @@ export class IndexedDBManager {
       const store = transaction.objectStore(storeName);
       const request = store.clear();
 
-      request.onsuccess = () => resolve();
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error ?? new Error('Database transaction aborted'));
       request.onerror = () => reject(request.error);
     });
   }

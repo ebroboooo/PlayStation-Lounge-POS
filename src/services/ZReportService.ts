@@ -33,7 +33,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 /** Day boundaries in the device's own timezone: the counter's day, not UTC's. */
 export const dayBounds = (d: Date = new Date()) => {
   const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
-  const end = start + 24 * 60 * 60 * 1000;
+  const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0).getTime();
   return { start, end };
 };
 

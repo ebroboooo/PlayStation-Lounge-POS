@@ -58,6 +58,11 @@ export class SessionService {
       discountAmount = session.discountValue;
     }
 
+    roomCharges = Number(roomCharges.toFixed(2));
+    itemCharges = Number(itemCharges.toFixed(2));
+    // Calculate discounts against the same rounded line totals that appear on the receipt.
+    discountAmount = Math.min(roomCharges + itemCharges, Math.max(0, session.discountType === 'percentage' ? (roomCharges + itemCharges) * session.discountValue / 100 : session.discountValue));
+    discountAmount = Number(discountAmount.toFixed(2));
     const grandTotal = Math.max(0, roomCharges + itemCharges - discountAmount);
 
     return {
@@ -86,16 +91,18 @@ export class SessionService {
   private static validateQuantity(q: number) {
     if (!Number.isSafeInteger(q) || q <= 0) throw new Error('Invalid item quantity');
   }
-  public static async startSession(roomId: string, customerName?: string, limitMinutes?: number, role: 'admin'|'cashier' = 'cashier'): Promise<Session> {
+  public static async startSession(roomId: string, customerName?: string, limitMinutes?: number, role: 'admin'|'cashier' = 'cashier', playMode: 'single'|'multi' = 'single'): Promise<Session> {
+    if (!['single','multi'].includes(playMode)) throw new Error('Invalid play mode');
     if (limitMinutes !== undefined && (!Number.isFinite(limitMinutes) || limitMinutes <= 0)) throw new Error('Invalid time limit');
     return atomic(['rooms','sessions','audit_logs'], async tx => {
       const rooms = tx.objectStore('rooms'), sessions = tx.objectStore('sessions');
       const room = await request<Room | undefined>(rooms.get(roomId));
       if (!room || room.status !== 'Available') throw new Error('Room unavailable');
-      if (!Number.isFinite(room.hourlyRate) || room.hourlyRate < 0) throw new Error('Invalid room rate');
+      const hourlyRate = playMode === 'multi' ? room.multiplayerRate : room.hourlyRate;
+      if (hourlyRate === undefined || !Number.isFinite(hourlyRate) || hourlyRate < 0) throw new Error('Invalid or unconfigured room rate');
       if ((await request<Session[]>(sessions.getAll())).some(s=>s.roomId===roomId && s.status!=='completed')) throw new Error('Room already has an active session');
       const now=Date.now();
-      const session: Session = {id:crypto.randomUUID(), roomId, startTime:now, endTime:null, duration:0, customerName:customerName||'', notes:'', hourlyRateAtStart:room.hourlyRate, items:[], discountValue:0, discountType:'fixed', grandTotal:0, status:'active', pauseStart:null, totalPausedDuration:0, lastUpdated:now, limitMinutes};
+      const session: Session = {id:crypto.randomUUID(), roomId, startTime:now, endTime:null, duration:0, customerName:customerName||'', notes:'', hourlyRateAtStart:hourlyRate, playMode, items:[], discountValue:0, discountType:'fixed', grandTotal:0, status:'active', pauseStart:null, totalPausedDuration:0, lastUpdated:now, limitMinutes};
       await request(sessions.add(session));
       await request(rooms.put({...room,status:'Active'}));
       await this.log(tx,role,'Start Session',room.name);

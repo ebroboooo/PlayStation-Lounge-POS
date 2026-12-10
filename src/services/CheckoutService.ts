@@ -25,12 +25,12 @@ export class CheckoutService {
       const charges = SessionService.calculateCharges({...session, discountValue: 0}, now);
       const subtotal = charges.roomCharges + charges.itemCharges;
       SessionService.enforceDiscountCap(subtotal, discountValue, discountType);
-      const discountAmount = Math.min(subtotal, discountType === 'percentage' ? subtotal * discountValue / 100 : discountValue);
+      const discountAmount = Number(Math.min(subtotal, discountType === 'percentage' ? subtotal * discountValue / 100 : discountValue).toFixed(2));
       const total = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100);
       const prefix = 'LL-' + new Date(now).getFullYear() + '-';
       const numbers = (await request<Receipt[]>(receipts.getAll())).filter(r => r.receiptNumber.startsWith(prefix)).map(r => Number(r.receiptNumber.slice(prefix.length))).filter(Number.isSafeInteger);
       const receiptNumber = prefix + String(numbers.reduce((max,n)=>Math.max(max,n),0) + 1).padStart(6,'0');
-      const receipt: Receipt = { receiptNumber, sessionId, roomName: room.name, customerName: session.customerName, startTime: session.startTime, endTime: now, duration: charges.elapsedSeconds, roomCharges: charges.roomCharges, itemCharges: charges.itemCharges, items: session.items, discountValue, discountType, discountAmount: Math.round(discountAmount * 100) / 100, total, paymentMethod, notes: notes || session.notes, timestamp: now };
+      const receipt: Receipt = { kind:'session', playMode:session.playMode, receiptNumber, sessionId, roomName: room.name, customerName: session.customerName, startTime: session.startTime, endTime: now, duration: charges.elapsedSeconds, roomCharges: charges.roomCharges, itemCharges: charges.itemCharges, items: session.items, discountValue, discountType, discountAmount: Math.round(discountAmount * 100) / 100, total, paymentMethod, notes: notes || session.notes, timestamp: now };
       await request(receipts.add(receipt));
       if (paymentMethod === 'tab' && customerId) {
         const entry: CustomerEntry = {id: 'charge-' + receiptNumber, customerId, ts: now, kind: 'charge', amount: total, description: 'Receipt ' + receiptNumber, receiptNumber};

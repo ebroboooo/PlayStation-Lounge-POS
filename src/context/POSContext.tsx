@@ -10,6 +10,8 @@ import { AuditLogRepository } from '../repositories/AuditLogRepository';
 import { SettingRepository } from '../repositories/SettingRepository';
 import { SessionService } from '../services/SessionService';
 import { CheckoutService } from '../services/CheckoutService';
+import { CounterSaleService, type SaleLine, type CounterPayment } from '../services/CounterSaleService';
+import { atomic, request } from '../db/atomic';
 import { BackupService } from '../services/BackupService';
 import { ReportService } from '../services/ReportService';
 import { CustomerRepository } from '../repositories/CustomerRepository';
@@ -40,7 +42,8 @@ interface POSContextType {
   closeShift: (actualCash: number) => Promise<ShiftReport>;
   
   // Room Actions
-  startSession: (roomId: string, customerName?: string, limitMinutes?: number) => Promise<void>;
+  startSession: (roomId: string, customerName?: string, limitMinutes?: number, playMode?: 'single'|'multi') => Promise<void>;
+  counterSale: (id:string, lines:SaleLine[], payment:CounterPayment)=>Promise<Receipt>;
   pauseSession: (roomId: string) => Promise<void>;
   resumeSession: (roomId: string) => Promise<void>;
   extendSession: (roomId: string, minutes: number) => Promise<void>;
@@ -227,9 +230,9 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Session Operations
-  const startSession = async (roomId: string, customerName?: string, limitMinutes?: number) => {
+  const startSession = async (roomId: string, customerName?: string, limitMinutes?: number, playMode:'single'|'multi'='single') => {
     if (!currentShift?.isOpen) throw new Error('Open a shift before starting a session');
-    const session = await SessionService.startSession(roomId, customerName, limitMinutes, role);
+    const session = await SessionService.startSession(roomId, customerName, limitMinutes, role, playMode);
     setActiveSessions(prev => ({ ...prev, [roomId]: session }));
     await refreshRooms();
     await refreshLogs();
@@ -304,6 +307,13 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return receipt;
   };
 
+  const counterSale = async (id:string, lines:SaleLine[], payment:CounterPayment) => {
+    if (!currentShift?.isOpen) throw new Error('Open a shift before selling');
+    const receipt = await CounterSaleService.sell(id,lines,payment);
+    try { await refreshInventory(); await refreshReceipts(); await refreshLogs(); } catch(error) { console.error('Sale committed; refresh failed',error); }
+    return receipt;
+  };
+
   // Extend a timed session without opening its detail panel
   const extendSession = async (roomId: string, minutes: number) => {
     const session = activeSessions[roomId];
@@ -352,17 +362,28 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Configurations
+  const validateRoom = (room:Room) => {
+    if(!room.name.trim()||!Number.isFinite(room.hourlyRate)||room.hourlyRate<0||room.multiplayerRate!==undefined&&(!Number.isFinite(room.multiplayerRate)||room.multiplayerRate<0)) throw new Error('Invalid room name or rate');
+  };
   const updateRoomConfig = async (room: Room) => {
+    validateRoom(room);
     if (getCurrentRole() !== 'admin') {
       // Cashier may only change a room's status (maintenance lock/unlock), nothing else.
       const existing = rooms.find(r => r.id === room.id);
       if (!existing || existing.name !== room.name || existing.category !== room.category ||
-          existing.hourlyRate !== room.hourlyRate || existing.icon !== room.icon || existing.color !== room.color) {
+          existing.hourlyRate !== room.hourlyRate || existing.multiplayerRate !== room.multiplayerRate || existing.icon !== room.icon || existing.color !== room.color) {
         throw new Error('PERMISSION_DENIED');
       }
       if (existing.status === 'Active' || existing.status === 'Paused') throw new Error('PERMISSION_DENIED');
     }
-    await RoomRepository.save(room);
+    await atomic(['rooms','sessions'],async tx=>{
+      const current=await request<Room|undefined>(tx.objectStore('rooms').get(room.id));
+      if(!current)throw new Error('Room not found');
+      const active=(await request<Session[]>(tx.objectStore('sessions').getAll())).find(s=>s.roomId===room.id&&s.status!=='completed');
+      const status=active?(active.status==='paused'?'Paused':'Active'):room.status;
+      if(!active&&status!=='Available'&&status!=='Maintenance')throw new Error('Invalid room status');
+      await request(tx.objectStore('rooms').put({...room,status}));
+    });
     await refreshRooms();
     await AuditLogRepository.log(role, 'Edit Pricing', `Modified configurations for ${room.name} (${room.category}). Rate: EGP ${room.hourlyRate}/hr.`);
     await refreshLogs();
@@ -370,6 +391,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addRoom = async (room: Room) => {
     assertAdmin();
+    validateRoom(room);
+    if(room.status!=='Available'&&room.status!=='Maintenance')throw new Error('Invalid room status');
     await RoomRepository.save(room);
     await refreshRooms();
     await AuditLogRepository.log(role, 'Edit Pricing', `Added room ${room.name} (${room.category}). Rate: EGP ${room.hourlyRate}/hr.`);
@@ -385,7 +408,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     await BackupService.snapshotBefore(`deleting room ${room.name}`, role);
     await refreshBackups();
-    await RoomRepository.delete(roomId);
+    await atomic(['rooms','sessions'],async tx=>{if((await request<Session[]>(tx.objectStore('sessions').getAll())).some(s=>s.roomId===roomId&&s.status!=='completed'))throw new Error('ROOM_HAS_ACTIVE_SESSION');await request(tx.objectStore('rooms').delete(roomId));});
     await refreshRooms();
     await AuditLogRepository.log(role, 'Edit Pricing', `Deleted room ${room.name}.`);
     await refreshLogs();
@@ -393,12 +416,10 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const bulkApplyRate = async (rate: number) => {
     assertAdmin();
+    if(!Number.isFinite(rate)||rate<0)throw new Error('Invalid rate');
     await BackupService.snapshotBefore(`applying EGP ${rate}/hr to every room`, role);
     await refreshBackups();
-    const updatedRooms = rooms.map(r => ({ ...r, hourlyRate: rate }));
-    for (const r of updatedRooms) {
-      await RoomRepository.save(r);
-    }
+    await atomic(['rooms'],async tx=>{const store=tx.objectStore('rooms');for(const room of await request<Room[]>(store.getAll()))await request(store.put({...room,hourlyRate:rate}));});
     await refreshRooms();
     await AuditLogRepository.log(role, 'Edit Pricing', `Bulk applied hourly rate of EGP ${rate}/hr to all rooms.`);
     await refreshLogs();
@@ -414,6 +435,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Inventory Operations
   const saveInventoryItem = async (item: InventoryItem) => {
+    if(!item.nameEnglish.trim()&&!item.nameArabic.trim()||!Number.isSafeInteger(item.stockQuantity)||item.stockQuantity<0||!Number.isFinite(item.costPrice)||item.costPrice<0||!Number.isFinite(item.sellingPrice)||item.sellingPrice<0||!Number.isSafeInteger(item.lowStockThreshold)||item.lowStockThreshold<0)throw new Error('Invalid product values');
     if (getCurrentRole() !== 'admin') {
       // Cashier may only adjust stock / favorites, never names, prices or categories, and cannot create items.
       const existing = inventory.find(i => i.id === item.id);
@@ -433,7 +455,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const item = inventory.find(i => i.id === id);
     await BackupService.snapshotBefore(`deleting inventory item ${item?.nameEnglish || id}`, role);
     await refreshBackups();
-    await InventoryRepository.delete(id);
+    await atomic(['inventory','sessions'],async tx=>{if((await request<Session[]>(tx.objectStore('sessions').getAll())).some(s=>s.status!=='completed'&&s.items.some(i=>i.itemId===id)))throw new Error('Product is on an active bill');await request(tx.objectStore('inventory').delete(id));});
     await refreshInventory();
     if (item) {
       await AuditLogRepository.log(role, 'Edit Inventory', `Deleted inventory item ${item.nameEnglish}.`);
@@ -523,6 +545,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateSessionNotes,
         updateSessionDiscounts,
         checkoutSession,
+        counterSale,
         updateRoomConfig,
         addRoom,
         deleteRoom,

@@ -7,12 +7,12 @@ import { Printer, X, Copy, Check } from 'lucide-react';
 import { PrintArea } from './PrintArea';
 
 export const ZReportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { receipts, currentShift, settings } = usePOS();
+  const { receipts, currentShift, settings, customerEntries } = usePOS();
   const { t, language } = useTranslation();
   const [countedCash, setCountedCash] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const z = useMemo(() => buildZReport(receipts, currentShift?.openingCash || 0), [receipts, currentShift]);
+  const z = useMemo(() => buildZReport(receipts, currentShift?.openingCash || 0,new Date(),customerEntries,currentShift?.isOpen?currentShift.openTime:undefined), [receipts, currentShift,customerEntries]);
 
   const counted = Number(countedCash);
   const hasCount = countedCash.trim() !== '' && Number.isFinite(counted);
@@ -31,6 +31,8 @@ export const ZReportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     [language === 'ar' ? 'عدد الجلسات' : 'Sessions', String(z.sessionCount)],
     [language === 'ar' ? 'ساعات مبيعة' : 'Hours sold', String(z.hoursSold)],
     [language === 'ar' ? 'متوسط الفاتورة' : 'Average ticket', money(z.averageTicket.toFixed(2))],
+    [language === 'ar' ? 'تحصيل ديون نقداً' : 'Cash debt collections', money(z.customerCollections.toFixed(2))],
+    [language === 'ar' ? 'المبيعات بعد تكلفة الأصناف' : 'Sales less product costs', money(z.grossMargin.toFixed(2))],
     [language === 'ar' ? 'النقدية المتوقعة' : 'Expected cash', money(z.expectedCash.toFixed(2)), true]
   ];
 
@@ -75,7 +77,7 @@ export const ZReportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-4 no-print">
           <div>
             <h3 className="text-lg font-bold text-white">{t('zReport')}</h3>
-            <p className="text-xs text-zinc-400">{z.label}</p>
+            <p className="text-xs text-zinc-400">{z.label} · {currentShift?.isOpen?(language==='ar'?'الوردية الحالية':'Current shift'):(language==='ar'?'اليوم التقويمي':'Calendar day')}</p>
           </div>
           <div className="flex items-center gap-1">
             <button onClick={copyText} title={language === 'ar' ? 'انسخ التقرير' : 'Copy report'} className="cursor-pointer rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white">

@@ -55,3 +55,21 @@ test('transaction rollback, duplicate start and checkout, stock and credit recon
   await db.put('rooms',room('extra'));await B.restoreFromJSON(backup.data);assert.equal(await db.get('rooms','extra'),null);assert.equal((await db.getAll('receipts')).length,2);
 });
 test('prorated and paused billing preserve prepaid policy',()=>{const t=Date.now();const base={duration:0,startTime:t-3600000,totalPausedDuration:1800,status:'active',hourlyRateAtStart:60,items:[],discountValue:0,discountType:'fixed'};assert.equal(S.calculateCharges(base,t).grandTotal,30);assert.equal(S.calculateCharges({...base,limitMinutes:60},t).grandTotal,60);assert.equal(S.calculateCharges({...base,status:'paused',pauseStart:t},t+100000).grandTotal,30)});
+
+test('counter sales are idempotent, rollback stock on failure, preserve gaming statistics and multiplayer price snapshots',async()=>{
+  const {CounterSaleService:CSale}=require('../src/services/CounterSaleService.ts');
+  const {buildZReport}=require('../src/services/ZReportService.ts');
+  await db.put('rooms',{...room('multi'),multiplayerRate:100});
+  const session=await S.startSession('multi',undefined,60,'cashier','multi');
+  assert.equal(session.hourlyRateAtStart,100);assert.equal(S.calculateCharges(session).grandTotal,100);
+  await db.put('inventory',{...item,id:'second',stockQuantity:2});
+  const before=(await db.get('inventory','second')).stockQuantity;
+  await assert.rejects(CSale.sell('fail',[{itemId:'second',quantity:1,unitPrice:10},{itemId:'missing',quantity:1,unitPrice:10}],'cash'));
+  assert.equal((await db.get('inventory','second')).stockQuantity,before);
+  const lines=[{itemId:'second',quantity:1,unitPrice:10}];
+  const [a,b]=await Promise.all([CSale.sell('same-sale',lines,'cash'),CSale.sell('same-sale',lines,'cash')]);assert.equal(a.receiptNumber,b.receiptNumber);assert.equal((await db.get('inventory','second')).stockQuantity,before-1);
+  await assert.rejects(CSale.sell('same-sale',lines,'card'));
+  const receipt=await C.complete(session.id,'multi',0,'fixed','cash');assert.equal(receipt.total,100);assert.equal(receipt.playMode,'multi');
+  const all=await db.getAll('receipts'), entries=await db.getAll('customer_ledger');const stats=await R.getStatisticsReport();assert.equal(stats.sessionCount,all.filter(r=>r.kind!=='counter').length);
+  const z=buildZReport(all,100,new Date(),entries,Date.now()-3600000);assert.equal(z.sessionCount,stats.sessionCount);assert.equal(z.customerCollections,20);assert.equal(z.expectedCash,100+z.cash+20);assert.equal(z.grossMargin,z.totalSales-all.reduce((sum,r)=>sum+r.items.reduce((c,i)=>c+i.costPrice*i.quantity,0),0));
+});

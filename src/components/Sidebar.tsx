@@ -9,12 +9,13 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { role, canAccessAuditLogs, canChangeSettings, canViewRevenue } = useRole();
 
   const menuItems = [
     { id: 'rooms', label: t('rooms'), icon: Gamepad2, show: true },
     { id: 'dashboard', label: t('dashboard'), icon: LayoutGrid, show: canViewRevenue },
+    { id: 'counter', label: language==='ar'?'بيع مباشر':'Counter sales', icon: ReceiptText, show: true },
     { id: 'inventory', label: t('inventory'), icon: Package, show: true },
     { id: 'receipts', label: t('receipts'), icon: ReceiptText, show: true },
     { id: 'customers', label: t('customers'), icon: NotebookPen, show: true },
@@ -23,9 +24,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
   ];
 
   return (
-    <aside className="sticky top-16 flex h-[calc(100vh-4rem)] w-20 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-2 lg:w-60 lg:p-4 xl:w-64">
+    <aside className="sticky top-16 flex h-[calc(100vh-4rem)] w-14 sm:w-20 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-2 lg:w-60 lg:p-4 xl:w-64">
       {/* Menu List */}
-      <nav className="flex flex-col gap-2">
+      <nav className="flex flex-col gap-2 overflow-y-auto">
         {menuItems
           .filter(item => item.show)
           .map(item => {

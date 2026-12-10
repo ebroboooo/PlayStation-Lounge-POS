@@ -1,0 +1,2 @@
+# Commercial upgrade
+Standalone counter sales: cash/card/wallet are recorded tender types, not integrated payment processing. Gaming rates: optional multiplayer rate configured per room, selected at session start and snapshotted; existing rates unchanged. Z report follows open shift when present, otherwise calendar day, and reports sales less product costs (not net profit). Customer repayments are cash. No cloud, reservations, split tender, or server-enforced roles in this release. Hardware and multi-device acceptance remain required.

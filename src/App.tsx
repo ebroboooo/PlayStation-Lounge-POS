@@ -4,6 +4,7 @@ import { useRole } from './context/RoleContext';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { RoomsView } from './components/RoomsView';
+import { CounterSalesView } from './components/CounterSalesView';
 import { DashboardView } from './components/DashboardView';
 import { InventoryView } from './components/InventoryView';
 import { ReceiptsView } from './components/ReceiptsView';
@@ -59,6 +60,8 @@ const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         return <RoomsView />;
       case 'dashboard':
         return <DashboardView />;
+      case 'counter':
+        return <CounterSalesView />;
       case 'inventory':
         return <InventoryView />;
       case 'receipts':

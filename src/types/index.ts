@@ -6,6 +6,7 @@ export interface Room {
   name: string;
   category: RoomCategory;
   hourlyRate: number;
+  multiplayerRate?: number;
   icon: string;
   status: RoomStatus;
   color: string;
@@ -33,6 +34,7 @@ export interface Session {
   notes?: string;
   limitMinutes?: number;
   hourlyRateAtStart: number;
+  playMode?: 'single' | 'multi';
   items: SessionItem[];
   discountValue: number;
   discountType: DiscountType;
@@ -59,6 +61,9 @@ export interface InventoryItem {
 }
 
 export interface Receipt {
+  kind?: 'session' | 'counter';
+  operationId?: string;
+  playMode?: 'single' | 'multi';
   receiptNumber: string; // V30-YYYY-000001
   sessionId?: string;
   roomName: string;

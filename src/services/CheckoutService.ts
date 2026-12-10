@@ -9,7 +9,10 @@ export class CheckoutService {
       const session = await request<Session | undefined>(sessions.get(sessionId));
       if (!session || session.roomId !== roomId) throw new Error('Session not found');
       const existing = (await request<Receipt[]>(receipts.getAll())).find(r => r.sessionId === sessionId);
-      if (existing) return existing; // retries must not create a second payment
+      if (existing) {
+        if (session.status !== 'completed') throw new Error('Existing receipt with unfinished session; manager reconciliation required');
+        return existing; // retries must not create a second payment
+      }
       if (session.status === 'completed') throw new Error('Session already completed');
       const room = await request<Room | undefined>(rooms.get(roomId));
       if (!room) throw new Error('Room not found');
@@ -26,7 +29,7 @@ export class CheckoutService {
       const total = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100);
       const prefix = 'LL-' + new Date(now).getFullYear() + '-';
       const numbers = (await request<Receipt[]>(receipts.getAll())).filter(r => r.receiptNumber.startsWith(prefix)).map(r => Number(r.receiptNumber.slice(prefix.length))).filter(Number.isSafeInteger);
-      const receiptNumber = prefix + String(Math.max(0, ...numbers) + 1).padStart(6,'0');
+      const receiptNumber = prefix + String(numbers.reduce((max,n)=>Math.max(max,n),0) + 1).padStart(6,'0');
       const receipt: Receipt = { receiptNumber, sessionId, roomName: room.name, customerName: session.customerName, startTime: session.startTime, endTime: now, duration: charges.elapsedSeconds, roomCharges: charges.roomCharges, itemCharges: charges.itemCharges, items: session.items, discountValue, discountType, discountAmount: Math.round(discountAmount * 100) / 100, total, paymentMethod, notes: notes || session.notes, timestamp: now };
       await request(receipts.add(receipt));
       if (paymentMethod === 'tab' && customerId) {

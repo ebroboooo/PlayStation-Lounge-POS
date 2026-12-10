@@ -329,6 +329,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const settleCustomerTab = async (customerId: string, amount: number, note?: string) => {
+    if (!currentShift?.isOpen) throw new Error('Open a shift before receiving customer payments');
     const customer = customers.find((c) => c.id === customerId);
     await CustomerService.addPayment(customerId, amount, note?.trim() || 'دفعة');
     await refreshCustomers();
@@ -345,8 +346,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const customer = customers.find((c) => c.id === customerId);
     await BackupService.snapshotBefore(`deleting customer tab ${customer?.name || customerId}`, role);
     await refreshBackups();
-    await CustomerRepository.removeEntriesOf(customerId);
-    await CustomerRepository.remove(customerId);
+    await CustomerService.deleteIfUnused(customerId);
     await refreshCustomers();
     await AuditLogRepository.log(role, 'Customer Tab', `Deleted customer ${customer?.name || customerId}.`);
   };

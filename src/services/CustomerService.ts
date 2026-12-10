@@ -53,6 +53,14 @@ export class CustomerService {
     return customer;
   }
 
+  public static async deleteIfUnused(customerId: string): Promise<void> {
+    await atomic(['customers','customer_ledger'], async tx => {
+      const entries = await request<CustomerEntry[]>(tx.objectStore('customer_ledger').getAll());
+      if (entries.some(e=>e.customerId===customerId)) throw new Error('Cannot delete customer with transaction history');
+      await request(tx.objectStore('customers').delete(customerId));
+    });
+  }
+
   public static async addCharge(customerId: string, amount: number, description: string, receiptNumber?: string): Promise<CustomerEntry> {
     const entry: CustomerEntry = {
       id: newId('tab'),

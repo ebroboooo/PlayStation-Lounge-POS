@@ -64,14 +64,17 @@ export class BackupService {
    * Auto-prunes older backups to keep at most 10.
    */
   public static async createBackup(type: 'manual' | 'auto', role: 'admin' | 'cashier' = 'cashier'): Promise<Backup> {
-    const settings = await SettingRepository.getSettings();
-    const rooms = await RoomRepository.getAll();
-    const sessions = await SessionRepository.getAll();
-    const inventory = await InventoryRepository.getAll();
-    const receipts = await ReceiptRepository.getAll();
-    const auditLogs = await AuditLogRepository.getAll();
-    const customers = await CustomerRepository.getAll();
-    const customerLedger = await CustomerRepository.getAllEntries();
+    const defaults = await SettingRepository.getSettings();
+    const {settings,rooms,sessions,inventory,receipts,auditLogs,customers,customerLedger} = await atomic(['settings','rooms','sessions','inventory','receipts','audit_logs','customers','customer_ledger'],async tx=>({
+      settings: (await request(tx.objectStore('settings').get('current_settings'))) ?? defaults,
+      rooms: await request(tx.objectStore('rooms').getAll()),
+      sessions: await request(tx.objectStore('sessions').getAll()),
+      inventory: await request(tx.objectStore('inventory').getAll()),
+      receipts: await request(tx.objectStore('receipts').getAll()),
+      auditLogs: await request(tx.objectStore('audit_logs').getAll()),
+      customers: await request(tx.objectStore('customers').getAll()),
+      customerLedger: await request(tx.objectStore('customer_ledger').getAll())
+    }),'readonly');
     // The open shift lives in localStorage, not in the database
     const shift = localStorage.getItem(SHIFT_KEY);
     const timestamp = Date.now();

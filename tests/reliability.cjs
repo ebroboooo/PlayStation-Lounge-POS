@@ -41,7 +41,11 @@ test('transaction rollback, duplicate start and checkout, stock and credit recon
   assert.equal((await db.get('rooms','r1')).status,'Available');assert.equal((await db.get('sessions',session.id)).duration,a.duration);
   await CS.addPayment(customer.id,20,'cash collection');
   await assert.rejects(CS.addPayment(customer.id,1000,'overpayment'));
-  const report=await R.getCurrentShiftReport(100,150,0,Date.now());
+  await assert.rejects(CS.deleteIfUnused(customer.id));
+  const earlier = {...c,receiptNumber:'earlier-shift',sessionId:'old-session',timestamp:Date.now()-86400000,total:900};
+  await db.put('receipts',earlier);
+  const report=await R.getCurrentShiftReport(100,150,Date.now()-3600000,Date.now());
+  await db.delete('receipts','earlier-shift');
   assert.equal(report.customerCollections,20);assert.equal(report.expectedCash,150);assert.equal(report.difference,0);
   const backup=await B.createBackup('manual');const data=JSON.parse(backup.data);
   assert.throws(()=>validateBackup({...data,inventory:[{...item,stockQuantity:-1}]}));

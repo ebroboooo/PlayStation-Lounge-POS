@@ -95,6 +95,14 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                   <span>- Wallet:</span>
                   <span>{money(report.paymentBreakdown.wallet.toFixed(2))}</span>
                 </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>{language === 'ar' ? 'مبيعات آجلة' : 'Credit sales'}</span>
+                  <span>{money(report.paymentBreakdown.tab.toFixed(2))}</span>
+                </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>{language === 'ar' ? 'تحصيل ديون نقداً' : 'Cash debt collections'}</span>
+                  <span>{money((report.customerCollections ?? 0).toFixed(2))}</span>
+                </div>
               </div>
 
               <div className="space-y-2 pt-1">

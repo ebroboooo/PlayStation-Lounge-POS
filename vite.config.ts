@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss(), buildInfo(demo, mode)],
+    build: { target: ['es2022','safari16.4','ios16.4'] },
     define: {
       __DEMO_BUILD__: JSON.stringify(demo),
     },

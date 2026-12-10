@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from '../context/TranslationContext';
 import { USERS, DEMO_PASSWORD, LoginRole, LoginSession, startDemoClock, verifyLogin, demoLimitApplies } from '../services/LoginService';
-import { resetDemoData } from '../services/DemoSeed';
+import { seedDemoData } from '../services/DemoSeed';
 import { isDemoBuild } from '../utils/demo';
 import { Gamepad2, Globe, LogIn, Play, ShieldCheck } from 'lucide-react';
 
@@ -103,17 +103,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   };
 
   const handleDemo = async () => {
-    // The demo wipes this browser. It only exists in a demo build, which is the only
-    // build where the seeder runs at all.
+    // Initialize only if necessary; preserve the prepared demo across entry and reload.
     if (!demoAllowed) return;
     setBusy(true);
     setError('');
     try {
-      await resetDemoData();
+      await seedDemoData();
       startDemoClock();
       onLogin({ role: 'admin', name: language === 'ar' ? 'زيارة تجريبية' : 'Demo visitor', mode: 'demo', startedAt: Date.now() });
-    } catch {
-      setError(t.demoFailed);
+    } catch (err) {
+      console.error('Demo initialization failed',err);
+      setError(t.demoFailed + ': ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setBusy(false);
     }

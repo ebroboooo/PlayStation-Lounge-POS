@@ -8,6 +8,8 @@ import { AuditLogRepository } from '../repositories/AuditLogRepository';
 import { SettingRepository } from '../repositories/SettingRepository';
 import { CustomerRepository } from '../repositories/CustomerRepository';
 import { AuthService } from './AuthService';
+import { atomic, request } from '../db/atomic';
+import { validateBackup } from './BackupValidation';
 
 const SHIFT_KEY = 'v30_pos_shift';
 
@@ -62,14 +64,17 @@ export class BackupService {
    * Auto-prunes older backups to keep at most 10.
    */
   public static async createBackup(type: 'manual' | 'auto', role: 'admin' | 'cashier' = 'cashier'): Promise<Backup> {
-    const settings = await SettingRepository.getSettings();
-    const rooms = await RoomRepository.getAll();
-    const sessions = await SessionRepository.getAll();
-    const inventory = await InventoryRepository.getAll();
-    const receipts = await ReceiptRepository.getAll();
-    const auditLogs = await AuditLogRepository.getAll();
-    const customers = await CustomerRepository.getAll();
-    const customerLedger = await CustomerRepository.getAllEntries();
+    const defaults = await SettingRepository.getSettings();
+    const {settings,rooms,sessions,inventory,receipts,auditLogs,customers,customerLedger} = await atomic(['settings','rooms','sessions','inventory','receipts','audit_logs','customers','customer_ledger'],async tx=>({
+      settings: (await request(tx.objectStore('settings').get('current_settings'))) ?? defaults,
+      rooms: await request(tx.objectStore('rooms').getAll()),
+      sessions: await request(tx.objectStore('sessions').getAll()),
+      inventory: await request(tx.objectStore('inventory').getAll()),
+      receipts: await request(tx.objectStore('receipts').getAll()),
+      auditLogs: await request(tx.objectStore('audit_logs').getAll()),
+      customers: await request(tx.objectStore('customers').getAll()),
+      customerLedger: await request(tx.objectStore('customer_ledger').getAll())
+    }),'readonly');
     // The open shift lives in localStorage, not in the database
     const shift = localStorage.getItem(SHIFT_KEY);
     const timestamp = Date.now();
@@ -151,63 +156,16 @@ export class BackupService {
    * Validates and restores POS state from a raw JSON string.
    */
   public static async restoreFromJSON(jsonString: string, role: 'admin' | 'cashier' = 'admin'): Promise<void> {
-    const backupData = JSON.parse(jsonString);
-
-    // Basic structure validation
-    if (
-      !backupData.settings ||
-      !Array.isArray(backupData.rooms) ||
-      !Array.isArray(backupData.sessions) ||
-      !Array.isArray(backupData.inventory) ||
-      !Array.isArray(backupData.receipts) ||
-      !Array.isArray(backupData.auditLogs)
-    ) {
-      throw new Error('Invalid backup file structure');
-    }
-
-    // Keep a copy of what is on this device before anything is cleared, so a bad
-    // file can never leave the lounge with nothing.
+    const backupData = validateBackup(JSON.parse(jsonString));
     await this.createBackup('auto', role);
-
-    // Clear existing tables. The password hashes are device-local: they are not in the
-    // backup file and a restore must never change them.
-    const authRecords = await AuthService.readStoredRecords();
-    await IndexedDBManager.clear('settings');
-    await AuthService.restoreStoredRecords(authRecords);
-    await IndexedDBManager.clear('rooms');
-    await IndexedDBManager.clear('sessions');
-    await IndexedDBManager.clear('inventory');
-    await IndexedDBManager.clear('receipts');
-    await IndexedDBManager.clear('audit_logs');
-    await IndexedDBManager.clear('customers');
-    await IndexedDBManager.clear('customer_ledger');
-
-    // Populate data
-    await SettingRepository.saveSettings(backupData.settings);
-    
-    for (const r of backupData.rooms) {
-      await RoomRepository.save(r);
-    }
-    for (const s of backupData.sessions) {
-      await SessionRepository.save(s);
-    }
-    for (const i of backupData.inventory) {
-      await InventoryRepository.save(i);
-    }
-    for (const rcpt of backupData.receipts) {
-      await ReceiptRepository.save(rcpt);
-    }
-    for (const log of backupData.auditLogs) {
-      await AuditLogRepository.save(log);
-    }
-
-    // Customer tabs and their debts (older backup files do not carry them)
-    if (Array.isArray(backupData.customers)) {
-      for (const c of backupData.customers) await CustomerRepository.save(c);
-    }
-    if (Array.isArray(backupData.customerLedger)) {
-      for (const e of backupData.customerLedger) await CustomerRepository.saveEntry(e);
-    }
+    const mapping = {rooms:'rooms',sessions:'sessions',inventory:'inventory',receipts:'receipts',auditLogs:'audit_logs',customers:'customers',customerLedger:'customer_ledger'} as const;
+    await atomic(['settings',...Object.values(mapping)], async tx => {
+      await request(tx.objectStore('settings').put(backupData.settings,'current_settings'));
+      for(const [key,storeName] of Object.entries(mapping)){
+        const store=tx.objectStore(storeName);await request(store.clear());
+        for(const record of backupData[key as keyof typeof mapping] ?? []) await request(store.add(record));
+      }
+    });
     if (typeof backupData.shift === 'string' && backupData.shift) {
       localStorage.setItem(SHIFT_KEY, backupData.shift);
     } else {

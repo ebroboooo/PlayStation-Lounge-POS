@@ -50,13 +50,16 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
   const [finalizedReceipt, setFinalizedReceipt] = useState<Receipt | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [pendingPrint, setPendingPrint] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const checkoutLock = useRef(false);
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
 
   // Recalculate billing values
   useEffect(() => {
     if (!session) return;
 
     // Cashier cap: clamp both the money cap and the percent cap before anything is shown
-    const base = SessionService.calculateCharges({ ...session, discountValue: 0, discountType: 'fixed' as DiscountType });
+    const base = SessionService.calculateCharges({ ...session, discountValue: 0, discountType: 'fixed' as DiscountType }, now);
     const subtotal = base.roomCharges + base.itemCharges;
     const pctCap = SessionService.CASHIER_MAX_DISCOUNT_PERCENT;
     const fixedCap = role === 'admin' ? Number.POSITIVE_INFINITY : subtotal * (pctCap / 100);
@@ -72,13 +75,13 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
       discountValue: clampedVal,
       discountType
     };
-    const charges = SessionService.calculateCharges(tempSession);
+    const charges = SessionService.calculateCharges(tempSession, now);
     setRoomCharges(charges.roomCharges);
     setItemCharges(charges.itemCharges);
     setDiscountAmount(charges.discountAmount);
     setGrandTotal(charges.grandTotal);
     setElapsedSec(charges.elapsedSeconds);
-  }, [session, discountVal, discountType]);
+  }, [session, discountVal, discountType, role, now]);
 
   const overCap = role !== 'admin' && discountAmount > (roomCharges + itemCharges) * (SessionService.CASHIER_MAX_DISCOUNT_PERCENT / 100) + 0.01;
   const cappedOut = role !== 'admin' && discountVal > appliedVal + 0.001;
@@ -100,11 +103,12 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
   };
 
   const handleCheckout = async (shouldPrint: boolean) => {
-    if (isProcessing) return;
+    if (checkoutLock.current || isProcessing || finalizedReceipt) return;
     if (paymentMethod === 'tab' && !customerId) {
       setCustomerError(language === 'ar' ? 'اختار العميل اللي هياخد آجل' : 'Pick the customer for this tab');
       return;
     }
+    checkoutLock.current = true;
     setIsProcessing(true);
     try {
       const receipt = await checkoutSession(room.id, appliedVal, discountType, paymentMethod, notes, customerId || undefined);
@@ -123,6 +127,7 @@ const CheckoutModalContent: React.FC<CheckoutContentProps> = ({ room, session, o
         alert('Checkout failed!');
       }
     } finally {
+      checkoutLock.current = false;
       setIsProcessing(false);
     }
   };

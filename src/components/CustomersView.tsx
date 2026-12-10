@@ -231,7 +231,7 @@ export const CustomersView: React.FC = () => {
 
             <div className="flex flex-wrap items-end gap-2 border-b border-zinc-800 bg-zinc-900/40 px-5 py-3">
               <div className="min-w-[8rem] flex-1">
-                <label className="mb-1 block text-xs font-semibold text-zinc-400">{language === 'ar' ? 'المبلغ' : 'Amount'}</label>
+                <label className="mb-1 block text-xs font-semibold text-zinc-400">{language === 'ar' ? 'المبلغ النقدي' : 'Cash payment amount'}</label>
                 <input
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}

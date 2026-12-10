@@ -1,5 +1,6 @@
 import { Customer, CustomerEntry } from '../types';
 import { CustomerRepository } from '../repositories/CustomerRepository';
+import { atomic, request } from '../db/atomic';
 
 export interface CustomerTab {
   customer: Customer;
@@ -41,6 +42,7 @@ export class CustomerService {
   }
 
   public static async create(name: string, phone?: string): Promise<Customer> {
+    if (!name.trim()) throw new Error('Customer name is required');
     const customer: Customer = {
       id: newId('cust'),
       name: name.trim(),
@@ -49,6 +51,14 @@ export class CustomerService {
     };
     await CustomerRepository.save(customer);
     return customer;
+  }
+
+  public static async deleteIfUnused(customerId: string): Promise<void> {
+    await atomic(['customers','customer_ledger'], async tx => {
+      const entries = await request<CustomerEntry[]>(tx.objectStore('customer_ledger').getAll());
+      if (entries.some(e=>e.customerId===customerId)) throw new Error('Cannot delete customer with transaction history');
+      await request(tx.objectStore('customers').delete(customerId));
+    });
   }
 
   public static async addCharge(customerId: string, amount: number, description: string, receiptNumber?: string): Promise<CustomerEntry> {
@@ -66,6 +76,7 @@ export class CustomerService {
   }
 
   public static async addPayment(customerId: string, amount: number, description: string): Promise<CustomerEntry> {
+    if (!Number.isFinite(amount) || amount <= 0 || round2(amount) <= 0) throw new Error('Invalid payment amount');
     const entry: CustomerEntry = {
       id: newId('pay'),
       customerId,
@@ -74,7 +85,13 @@ export class CustomerService {
       amount: round2(amount),
       description
     };
-    await CustomerRepository.saveEntry(entry);
+    await atomic(['customers','customer_ledger'], async tx => {
+      if (!await request(tx.objectStore('customers').get(customerId))) throw new Error('Customer not found');
+      const entries = await request<CustomerEntry[]>(tx.objectStore('customer_ledger').getAll());
+      const balance = round2(entries.filter(e=>e.customerId===customerId).reduce((sum,e)=>sum+(e.kind==='charge'?e.amount:-e.amount),0));
+      if (entry.amount > balance) throw new Error('Payment exceeds outstanding balance');
+      await request(tx.objectStore('customer_ledger').add(entry));
+    });
     return entry;
   }
 }

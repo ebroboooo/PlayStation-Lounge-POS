@@ -1,5 +1,6 @@
 import { getCurrentRole } from '../context/RoleContext';
-import { Session, DiscountType } from '../types';
+import { Session, DiscountType, Room, InventoryItem, AuditLog } from '../types';
+import { atomic, request } from '../db/atomic';
 import { SessionRepository } from '../repositories/SessionRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { InventoryRepository } from '../repositories/InventoryRepository';
@@ -73,255 +74,84 @@ export class SessionService {
     return session.limitMinutes;
   }
 
-  public static async startSession(
-    roomId: string,
-    customerName?: string,
-    limitMinutes?: number,
-    role: 'admin' | 'cashier' = 'cashier'
-  ): Promise<Session> {
-    const room = await RoomRepository.getById(roomId);
-    if (!room) throw new Error('Room not found');
-    if (room.status === 'Maintenance') throw new Error('Room is in maintenance mode');
-    if (room.status === 'Active' || room.status === 'Paused') throw new Error('Room already has an active session');
-
-    const activeSession = await SessionRepository.getActiveSessionByRoomId(roomId);
-    if (activeSession) throw new Error('Room already has an active session in DB');
-
-    const now = Date.now();
-    const session: Session & { limitMinutes?: number } = {
-      id: `session-${now}-${Math.random().toString(36).substr(2, 9)}`,
-      roomId,
-      startTime: now,
-      endTime: null,
-      duration: 0,
-      customerName: customerName || '',
-      notes: '',
-      hourlyRateAtStart: room.hourlyRate,
-      items: [],
-      discountValue: 0,
-      discountType: 'fixed',
-      grandTotal: 0,
-      status: 'active',
-      pauseStart: null,
-      totalPausedDuration: 0,
-      lastUpdated: now,
-      limitMinutes: limitMinutes && limitMinutes > 0 ? limitMinutes : undefined
-    };
-
-    // Save session
-    await SessionRepository.save(session as Session);
-
-    // Update room status
-    room.status = 'Active';
-    await RoomRepository.save(room);
-
-    // Audit log
-    await AuditLogRepository.log(
-      role,
-      'Start Session',
-      `Started session for ${room.name} (${room.category}) at rate EGP ${room.hourlyRate}/hr. ${
-        limitMinutes ? `Limit: ${limitMinutes} min.` : 'Open session.'
-      } ${customerName ? `Customer: ${customerName}` : ''}`
-    );
-
-    return session as Session;
+  private static async log(tx: IDBTransaction, role: 'admin'|'cashier', action: string, details: string) {
+    const entry: AuditLog = { id: crypto.randomUUID(), timestamp: Date.now(), employeeRole: role, action, details };
+    await request(tx.objectStore('audit_logs').add(entry));
   }
-
-  public static async pauseSession(sessionId: string, role: 'admin' | 'cashier' = 'cashier'): Promise<Session> {
-    const session = await SessionRepository.getById(sessionId);
-    if (!session) throw new Error('Session not found');
-    if (session.status !== 'active') throw new Error('Session is not active');
-
-    const room = await RoomRepository.getById(session.roomId);
-    if (!room) throw new Error('Room not found');
-
-    const now = Date.now();
-    session.status = 'paused';
-    session.pauseStart = now;
-    session.lastUpdated = now;
-
-    // Recalculate duration before pausing
-    const charges = this.calculateCharges(session, now);
-    session.duration = charges.elapsedSeconds;
-
-    await SessionRepository.save(session);
-
-    room.status = 'Paused';
-    await RoomRepository.save(room);
-
-    await AuditLogRepository.log(role, 'Pause Session', `Paused session for ${room.name}`);
+  private static async current(tx: IDBTransaction, id: string): Promise<Session> {
+    const session = await request<Session | undefined>(tx.objectStore('sessions').get(id));
+    if (!session || session.status === 'completed') throw new Error('No active session');
     return session;
   }
-
-  public static async resumeSession(sessionId: string, role: 'admin' | 'cashier' = 'cashier'): Promise<Session> {
-    const session = await SessionRepository.getById(sessionId);
-    if (!session) throw new Error('Session not found');
-    if (session.status !== 'paused' || !session.pauseStart) throw new Error('Session is not paused');
-
-    const room = await RoomRepository.getById(session.roomId);
-    if (!room) throw new Error('Room not found');
-
-    const now = Date.now();
-    const pausedSeconds = Math.max(0, Math.floor((now - session.pauseStart) / 1000));
-    session.totalPausedDuration += pausedSeconds;
-    session.status = 'active';
-    session.pauseStart = null;
-    session.lastUpdated = now;
-
-    await SessionRepository.save(session);
-
-    room.status = 'Active';
-    await RoomRepository.save(room);
-
-    await AuditLogRepository.log(role, 'Resume Session', `Resumed session for ${room.name}`);
-    return session;
+  private static validateQuantity(q: number) {
+    if (!Number.isSafeInteger(q) || q <= 0) throw new Error('Invalid item quantity');
   }
-
-  public static async addSessionItem(
-    sessionId: string,
-    itemId: string,
-    quantity: number,
-    role: 'admin' | 'cashier' = 'cashier'
-  ): Promise<Session> {
-    const session = await SessionRepository.getById(sessionId);
-    if (!session) throw new Error('Session not found');
-    if (session.status === 'completed') throw new Error('Session is completed');
-
-    const item = await InventoryRepository.getById(itemId);
-    if (!item) throw new Error('Item not found');
-
-    if (item.stockQuantity < quantity) {
-      throw new Error(`Insufficient stock for ${item.nameEnglish}. Only ${item.stockQuantity} available.`);
-    }
-
-    // Deduct stock
-    item.stockQuantity -= quantity;
-    await InventoryRepository.save(item);
-
-    // Add to session items
-    const existingIndex = session.items.findIndex(i => i.itemId === itemId);
-    if (existingIndex > -1) {
-      session.items[existingIndex].quantity += quantity;
-    } else {
-      session.items.push({
-        itemId: item.id,
-        nameEnglish: item.nameEnglish,
-        nameArabic: item.nameArabic,
-        quantity,
-        sellingPrice: item.sellingPrice,
-        costPrice: item.costPrice
-      });
-    }
-
-    session.lastUpdated = Date.now();
-    
-    // Recalculate and save
-    const charges = this.calculateCharges(session);
-    session.grandTotal = charges.grandTotal;
-    await SessionRepository.save(session);
-
-    await AuditLogRepository.log(
-      role,
-      'Add Item',
-      `Added ${quantity}x ${item.nameEnglish} to ${session.customerName || 'session'} (Room ID: ${session.roomId})`
-    );
-
-    return session;
+  public static async startSession(roomId: string, customerName?: string, limitMinutes?: number, role: 'admin'|'cashier' = 'cashier'): Promise<Session> {
+    if (limitMinutes !== undefined && (!Number.isFinite(limitMinutes) || limitMinutes <= 0)) throw new Error('Invalid time limit');
+    return atomic(['rooms','sessions','audit_logs'], async tx => {
+      const rooms = tx.objectStore('rooms'), sessions = tx.objectStore('sessions');
+      const room = await request<Room | undefined>(rooms.get(roomId));
+      if (!room || room.status !== 'Available') throw new Error('Room unavailable');
+      if (!Number.isFinite(room.hourlyRate) || room.hourlyRate < 0) throw new Error('Invalid room rate');
+      if ((await request<Session[]>(sessions.getAll())).some(s=>s.roomId===roomId && s.status!=='completed')) throw new Error('Room already has an active session');
+      const now=Date.now();
+      const session: Session = {id:crypto.randomUUID(), roomId, startTime:now, endTime:null, duration:0, customerName:customerName||'', notes:'', hourlyRateAtStart:room.hourlyRate, items:[], discountValue:0, discountType:'fixed', grandTotal:0, status:'active', pauseStart:null, totalPausedDuration:0, lastUpdated:now, limitMinutes};
+      await request(sessions.add(session));
+      await request(rooms.put({...room,status:'Active'}));
+      await this.log(tx,role,'Start Session',room.name);
+      return session;
+    });
   }
-
-  public static async removeSessionItem(
-    sessionId: string,
-    itemId: string,
-    quantity: number,
-    role: 'admin' | 'cashier' = 'cashier'
-  ): Promise<Session> {
-    const session = await SessionRepository.getById(sessionId);
-    if (!session) throw new Error('Session not found');
-    if (session.status === 'completed') throw new Error('Session is completed');
-
-    const existingIndex = session.items.findIndex(i => i.itemId === itemId);
-    if (existingIndex === -1) throw new Error('Item not found in session');
-
-    const sessionItem = session.items[existingIndex];
-    if (sessionItem.quantity < quantity) throw new Error('Cannot remove more items than exist in session');
-
-    const item = await InventoryRepository.getById(itemId);
-    if (item) {
-      // Re-add stock
-      item.stockQuantity += quantity;
-      await InventoryRepository.save(item);
-    }
-
-    if (sessionItem.quantity === quantity) {
-      session.items.splice(existingIndex, 1);
-    } else {
-      sessionItem.quantity -= quantity;
-    }
-
-    session.lastUpdated = Date.now();
-
-    const charges = this.calculateCharges(session);
-    session.grandTotal = charges.grandTotal;
-    await SessionRepository.save(session);
-
-    await AuditLogRepository.log(
-      role,
-      'Remove Item',
-      `Removed ${quantity}x ${sessionItem.nameEnglish} from session (Room ID: ${session.roomId})`
-    );
-
-    return session;
+  private static async changePause(id: string, pause: boolean, role: 'admin'|'cashier'): Promise<Session> {
+    return atomic(['sessions','rooms','audit_logs'],async tx=>{
+      const session=await this.current(tx,id), rooms=tx.objectStore('rooms');
+      const room=await request<Room|undefined>(rooms.get(session.roomId));
+      if(!room)throw new Error('Room not found');
+      const now=Date.now();
+      if(pause){if(session.status!=='active')throw new Error('Session is not active');session.duration=this.calculateCharges(session,now).elapsedSeconds;session.status='paused';session.pauseStart=now;}
+      else{if(session.status!=='paused'||session.pauseStart===null)throw new Error('Session is not paused');session.totalPausedDuration+=Math.max(0,Math.floor((now-session.pauseStart)/1000));session.status='active';session.pauseStart=null;}
+      session.lastUpdated=now;
+      await request(tx.objectStore('sessions').put(session));await request(rooms.put({...room,status:pause?'Paused':'Active'}));await this.log(tx,role,pause?'Pause Session':'Resume Session',room.name);return session;
+    });
   }
-
-  /** Cashier discount hard cap: 10% of the subtotal. Admin is unlimited. Checked when the action runs. */
-  public static readonly CASHIER_MAX_DISCOUNT_PERCENT = 10;
-
-  public static enforceDiscountCap(subtotal: number, discountValue: number, discountType: DiscountType): void {
-    if (!Number.isFinite(discountValue) || discountValue < 0) throw new Error('INVALID_DISCOUNT');
-    if (getCurrentRole() === 'admin') return;
-    const amount = discountType === 'percentage' ? subtotal * (discountValue / 100) : discountValue;
-    const cap = subtotal * (this.CASHIER_MAX_DISCOUNT_PERCENT / 100);
-    if (amount > cap + 0.01) throw new Error('DISCOUNT_CAP');
+  public static pauseSession(id:string,role:'admin'|'cashier'='cashier'){return this.changePause(id,true,role);}
+  public static resumeSession(id:string,role:'admin'|'cashier'='cashier'){return this.changePause(id,false,role);}
+  private static async changeItem(id:string,itemId:string,quantity:number,remove:boolean,role:'admin'|'cashier'):Promise<Session>{
+    this.validateQuantity(quantity);
+    return atomic(['sessions','inventory','audit_logs'],async tx=>{
+      const session=await this.current(tx,id), stock=tx.objectStore('inventory');
+      const item=await request<InventoryItem|undefined>(stock.get(itemId));
+      const index=session.items.findIndex(i=>i.itemId===itemId);
+      if(remove){
+        if(index<0||session.items[index].quantity<quantity)throw new Error('Cannot remove more than existing quantity');
+        if(item){item.stockQuantity+=quantity;await request(stock.put(item));}
+        session.items[index].quantity-=quantity;if(session.items[index].quantity===0)session.items.splice(index,1);
+      }else{
+        if(!item||!Number.isSafeInteger(item.stockQuantity)||item.stockQuantity<quantity)throw new Error('Insufficient stock');
+        if(!Number.isFinite(item.sellingPrice)||item.sellingPrice<0)throw new Error('Invalid selling price');
+        item.stockQuantity-=quantity;await request(stock.put(item));
+        if(index>=0)session.items[index].quantity+=quantity;
+        else session.items.push({itemId,nameEnglish:item.nameEnglish,nameArabic:item.nameArabic,quantity,sellingPrice:item.sellingPrice,costPrice:item.costPrice});
+      }
+      session.lastUpdated=Date.now();session.grandTotal=this.calculateCharges(session).grandTotal;
+      await request(tx.objectStore('sessions').put(session));await this.log(tx,role,remove?'Remove Item':'Add Item',quantity+' × '+itemId+' · '+session.roomId);return session;
+    });
   }
-
-  public static async updateSessionDiscounts(
-    sessionId: string,
-    discountValue: number,
-    discountType: DiscountType,
-    role: 'admin' | 'cashier' = 'cashier'
-  ): Promise<Session> {
-    const session = await SessionRepository.getById(sessionId);
-    if (!session) throw new Error('Session not found');
-    if (session.status === 'completed') throw new Error('Session is completed');
-
-    const base = this.calculateCharges({ ...session, discountValue: 0, discountType: 'fixed' });
-    this.enforceDiscountCap(base.roomCharges + base.itemCharges, discountValue, discountType);
-
-    session.discountValue = discountValue;
-    session.discountType = discountType;
-    session.lastUpdated = Date.now();
-
-    const charges = this.calculateCharges(session);
-    session.grandTotal = charges.grandTotal;
-    await SessionRepository.save(session);
-
-    await AuditLogRepository.log(
-      role,
-      'Add Discount',
-      `Applied discount: ${discountValue}${discountType === 'percentage' ? '%' : ' EGP'} to session (Room ID: ${session.roomId})`
-    );
-
-    return session;
+  public static addSessionItem(id:string,itemId:string,q:number,role:'admin'|'cashier'='cashier'){return this.changeItem(id,itemId,q,false,role);}
+  public static removeSessionItem(id:string,itemId:string,q:number,role:'admin'|'cashier'='cashier'){return this.changeItem(id,itemId,q,true,role);}
+  public static readonly CASHIER_MAX_DISCOUNT_PERCENT=10;
+  public static enforceDiscountCap(subtotal:number,value:number,type:DiscountType):void{
+    if(!Number.isFinite(subtotal)||subtotal<0||!Number.isFinite(value)||value<0||!['fixed','percentage'].includes(type)||type==='percentage'&&value>100||type==='fixed'&&value>subtotal)throw new Error('INVALID_DISCOUNT');
+    if(getCurrentRole()!=='admin'&&(type==='percentage'?subtotal*value/100:value)>subtotal*this.CASHIER_MAX_DISCOUNT_PERCENT/100+0.01)throw new Error('DISCOUNT_CAP');
   }
-
-  public static async updateSessionNotes(
-    sessionId: string,
-    notes: string
-  ): Promise<Session> {
-    const session = await SessionRepository.getById(sessionId);
-    if (!session) throw new Error('Session not found');
-    session.notes = notes;
-    await SessionRepository.save(session);
-    return session;
+  public static async updateSessionDiscounts(id:string,value:number,type:DiscountType,role:'admin'|'cashier'='cashier'):Promise<Session>{
+    return atomic(['sessions','audit_logs'],async tx=>{const session=await this.current(tx,id);const base=this.calculateCharges({...session,discountValue:0});this.enforceDiscountCap(base.roomCharges+base.itemCharges,value,type);Object.assign(session,{discountValue:value,discountType:type,lastUpdated:Date.now()});session.grandTotal=this.calculateCharges(session).grandTotal;await request(tx.objectStore('sessions').put(session));await this.log(tx,role,'Add Discount',String(value));return session;});
+  }
+  public static async updateSessionNotes(id:string,notes:string):Promise<Session>{
+    return atomic(['sessions'],async tx=>{const session=await this.current(tx,id);session.notes=notes;session.lastUpdated=Date.now();await request(tx.objectStore('sessions').put(session));return session;});
+  }
+  public static async extendSession(id:string,minutes:number,role:'admin'|'cashier'='cashier'):Promise<Session>{
+    if(!Number.isFinite(minutes)||minutes<=0)throw new Error('Invalid extension');
+    return atomic(['sessions','audit_logs'],async tx=>{const session=await this.current(tx,id);if(session.status!=='active'||!session.limitMinutes)throw new Error('Only active timed sessions can be extended');session.limitMinutes+=minutes;session.lastUpdated=Date.now();await request(tx.objectStore('sessions').put(session));await this.log(tx,role,'Extend Session',String(minutes));return session;});
   }
 }

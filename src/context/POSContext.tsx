@@ -9,6 +9,7 @@ import { ReceiptRepository } from '../repositories/ReceiptRepository';
 import { AuditLogRepository } from '../repositories/AuditLogRepository';
 import { SettingRepository } from '../repositories/SettingRepository';
 import { SessionService } from '../services/SessionService';
+import { CheckoutService } from '../services/CheckoutService';
 import { BackupService } from '../services/BackupService';
 import { ReportService } from '../services/ReportService';
 import { CustomerRepository } from '../repositories/CustomerRepository';
@@ -189,6 +190,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Shift Operations
   const openShift = async (openingCash: number) => {
+    if (!Number.isFinite(openingCash) || openingCash < 0) throw new Error('Invalid opening cash');
+    if (currentShift?.isOpen) throw new Error('Shift already open');
     const newShift: ShiftState = {
       isOpen: true,
       openingCash,
@@ -201,9 +204,12 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const closeShift = async (actualCash: number): Promise<ShiftReport> => {
-    if (!currentShift) throw new Error('No active shift');
+    assertAdmin();
+    if (!currentShift?.isOpen) throw new Error('No active shift');
+    if (!Number.isFinite(actualCash) || actualCash < 0) throw new Error('Invalid actual cash');
+    if (Object.keys(activeSessions).length) throw new Error('Complete active sessions before closing the shift');
     
-    const report = await ReportService.getCurrentShiftReport(currentShift.openingCash, actualCash);
+    const report = await ReportService.getCurrentShiftReport(currentShift.openingCash, actualCash, currentShift.openTime);
     
     // Log audit
     await AuditLogRepository.log(
@@ -222,6 +228,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Session Operations
   const startSession = async (roomId: string, customerName?: string, limitMinutes?: number) => {
+    if (!currentShift?.isOpen) throw new Error('Open a shift before starting a session');
     const session = await SessionService.startSession(roomId, customerName, limitMinutes, role);
     setActiveSessions(prev => ({ ...prev, [roomId]: session }));
     await refreshRooms();
@@ -289,95 +296,11 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ): Promise<Receipt> => {
     const session = activeSessions[roomId];
     if (!session) throw new Error('No session active for checkout');
-
-    const room = rooms.find(r => r.id === roomId);
-    if (!room) throw new Error('Room not found');
-
-    const charges = SessionService.calculateCharges(session);
-
-    // Build Receipt
-    const receiptNumber = await ReceiptRepository.getNextReceiptNumber();
-    
-    // Calculate final discount amount
-    let discountAmount = 0;
-    const subtotal = charges.roomCharges + charges.itemCharges;
-    if (discountType === 'percentage') {
-      discountAmount = subtotal * (discountValue / 100);
-    } else {
-      discountAmount = discountValue;
-    }
-    SessionService.enforceDiscountCap(subtotal, discountValue, discountType);
-    const finalTotal = Math.max(0, subtotal - discountAmount);
-
-    const receipt: Receipt = {
-      receiptNumber,
-      sessionId: session.id,
-      roomName: room.name,
-      customerName: session.customerName,
-      startTime: session.startTime,
-      endTime: Date.now(),
-      duration: charges.elapsedSeconds,
-      roomCharges: charges.roomCharges,
-      itemCharges: charges.itemCharges,
-      items: session.items,
-      discountValue,
-      discountType,
-      discountAmount: Number(discountAmount.toFixed(2)),
-      total: Number(finalTotal.toFixed(2)),
-      paymentMethod,
-      notes: notes || session.notes,
-      timestamp: Date.now()
-    };
-
-    // Save receipt
-    await ReceiptRepository.save(receipt);
-
-    // A tab payment puts the bill on the customer's account instead of the drawer
-    if (paymentMethod === 'tab' && customerId) {
-      const customer = customers.find((c) => c.id === customerId);
-      await CustomerService.addCharge(
-        customerId,
-        receipt.total,
-        `فاتورة ${room.name} - ${receiptNumber}`,
-        receiptNumber
-      );
-      setCustomerEntries(await CustomerRepository.getAllEntries());
-      await AuditLogRepository.log(
-        role,
-        'Customer Tab',
-        `Charged ${customer?.name || customerId} EGP ${receipt.total} on receipt ${receiptNumber}`
-      );
-    }
-
-    // Complete session
-    session.status = 'completed';
-    session.endTime = Date.now();
-    session.grandTotal = receipt.total;
-    await SessionRepository.save(session);
-
-    // Set room back to Available
-    room.status = 'Available';
-    await RoomRepository.save(room);
-
-    // Clear active state
-    setActiveSessions(prev => {
-      const copy = { ...prev };
-      delete copy[roomId];
-      return copy;
-    });
-
-    // Log audit
-    await AuditLogRepository.log(
-      role,
-      'End Session',
-      `Completed session for ${room.name}. Receipt: ${receiptNumber}. Payment: ${paymentMethod.toUpperCase()}. Total: EGP ${receipt.total}`
-    );
-
-    // Refresh state lists
-    await refreshRooms();
-    await refreshReceipts();
-    await refreshLogs();
-
+    const receipt = await CheckoutService.complete(session.id, roomId, discountValue, discountType, paymentMethod, notes, customerId);
+    setActiveSessions(prev => { const copy = {...prev}; if (copy[roomId]?.id === session.id) delete copy[roomId]; return copy; });
+    // The financial operation is committed. A view refresh must not turn success into a retry.
+    try { await refreshRooms(); await refreshReceipts(); await refreshCustomers(); await refreshLogs(); }
+    catch (error) { console.error('Checkout committed; refresh failed', error); }
     return receipt;
   };
 
@@ -386,9 +309,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const session = activeSessions[roomId];
     if (!session) throw new Error('No session active for this room');
     if (session.status === 'paused') throw new Error('Session is paused');
-    const currentLimit = session.limitMinutes || 0;
-    const updated: Session = { ...session, limitMinutes: currentLimit + minutes, lastUpdated: Date.now() };
-    await SessionRepository.save(updated);
+    const updated = await SessionService.extendSession(session.id, minutes, role);
     setActiveSessions(prev => ({ ...prev, [roomId]: updated }));
     await AuditLogRepository.log(role, 'Extend Session', `Extended session in room ${roomId} by ${minutes} minutes.`);
     await refreshLogs();
@@ -408,6 +329,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const settleCustomerTab = async (customerId: string, amount: number, note?: string) => {
+    if (!currentShift?.isOpen) throw new Error('Open a shift before receiving customer payments');
     const customer = customers.find((c) => c.id === customerId);
     await CustomerService.addPayment(customerId, amount, note?.trim() || 'دفعة');
     await refreshCustomers();
@@ -424,8 +346,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const customer = customers.find((c) => c.id === customerId);
     await BackupService.snapshotBefore(`deleting customer tab ${customer?.name || customerId}`, role);
     await refreshBackups();
-    await CustomerRepository.removeEntriesOf(customerId);
-    await CustomerRepository.remove(customerId);
+    await CustomerService.deleteIfUnused(customerId);
     await refreshCustomers();
     await AuditLogRepository.log(role, 'Customer Tab', `Deleted customer ${customer?.name || customerId}.`);
   };

@@ -35,7 +35,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
     if (currentShift?.isOpen) {
       // Calculate expected cash in background
       const getStats = async () => {
-        const stats = await ReportService.getCurrentShiftReport(currentShift.openingCash, actualInput);
+        const stats = await ReportService.getCurrentShiftReport(currentShift.openingCash, actualInput, currentShift.openTime);
         setTempExpected(stats.expectedCash);
         setTempDiff(stats.difference);
       };
@@ -94,6 +94,14 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                 <div className="flex justify-between text-zinc-400">
                   <span>- Wallet:</span>
                   <span>{money(report.paymentBreakdown.wallet.toFixed(2))}</span>
+                </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>{language === 'ar' ? 'مبيعات آجلة' : 'Credit sales'}</span>
+                  <span>{money(report.paymentBreakdown.tab.toFixed(2))}</span>
+                </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>{language === 'ar' ? 'تحصيل ديون نقداً' : 'Cash debt collections'}</span>
+                  <span>{money((report.customerCollections ?? 0).toFixed(2))}</span>
                 </div>
               </div>
 

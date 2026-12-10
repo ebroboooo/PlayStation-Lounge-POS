@@ -139,6 +139,7 @@ export interface Backup {
 
 export interface ShiftReport {
   openingCash: number;
+  customerCollections?: number;
   revenue: number;
   paymentBreakdown: {
     cash: number;

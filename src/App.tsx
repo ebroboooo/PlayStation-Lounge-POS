@@ -17,7 +17,7 @@ import { DemoExpiredScreen } from './components/DemoExpiredScreen';
 import { SetupScreen } from './components/SetupScreen';
 import { LoginSession, readSession, writeSession, demoExpiredNow } from './services/LoginService';
 import { AuthService } from './services/AuthService';
-import { isDemoHost } from './utils/demo';
+import { isDemoBuild } from './utils/demo';
 import { useDemoClock } from './utils/demoClock';
 
 const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
@@ -108,7 +108,7 @@ function App() {
   // A fresh install has no password yet: the owner sets one before anything else.
   // The hosted demo skips this and uses its own known login.
   useEffect(() => {
-    if (isDemoHost()) {
+    if (isDemoBuild()) {
       setNeedsSetup(false);
       return;
     }

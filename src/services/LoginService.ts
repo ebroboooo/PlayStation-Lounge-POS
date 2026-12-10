@@ -1,5 +1,5 @@
 import { AuthService, InsecureContextError, type AuthRole } from './AuthService';
-import { isDemoHost } from '../utils/demo';
+import { isDemoBuild } from '../utils/demo';
 
 export type LoginRole = AuthRole;
 export type LoginMode = 'live' | 'demo';
@@ -49,7 +49,7 @@ export const clearSession = (): void => {
 };
 
 /** Only the hosted demo is time limited. A lounge's own install never expires. */
-export const demoLimitApplies = (): boolean => isDemoHost();
+export const demoLimitApplies = (): boolean => isDemoBuild();
 
 /** First demo entry sets the clock; a reload keeps it; 24 hours later a fresh run may start. */
 export const startDemoClock = (): number => {
@@ -87,7 +87,7 @@ export const demoExpiredNow = (): boolean => {
 export const verifyLogin = async (role: LoginRole, user: string, password: string): Promise<{ ok: boolean; error?: LoginError }> => {
   if (user.trim().toLowerCase() !== USERS[role]) return { ok: false, error: 'user' };
 
-  if (isDemoHost()) {
+  if (isDemoBuild()) {
     return password === DEMO_PASSWORD[role] ? { ok: true } : { ok: false, error: 'password' };
   }
 

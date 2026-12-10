@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from '../context/TranslationContext';
 import { USERS, DEMO_PASSWORD, LoginRole, LoginSession, startDemoClock, verifyLogin, demoLimitApplies } from '../services/LoginService';
 import { resetDemoData } from '../services/DemoSeed';
-import { markDemoEntry, isDemoHost } from '../utils/demo';
+import { isDemoBuild } from '../utils/demo';
 import { Gamepad2, Globe, LogIn, Play, ShieldCheck } from 'lucide-react';
 
 interface LoginScreenProps {
@@ -65,7 +65,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const demoAllowed = demoLimitApplies();
-  const onDemo = isDemoHost();
+  const onDemo = isDemoBuild();
 
   const pickRole = (next: LoginRole) => {
     setRole(next);
@@ -103,9 +103,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   };
 
   const handleDemo = async () => {
-    // The demo wipes this device. It only exists on the hosted demo build, and this
-    // flag is what lets the seeder run at all.
-    markDemoEntry();
+    // The demo wipes this browser. It only exists in a demo build, which is the only
+    // build where the seeder runs at all.
     if (!demoAllowed) return;
     setBusy(true);
     setError('');
@@ -183,8 +182,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             </button>
           </form>
 
-          {/* Demo entry only exists on the hosted demo. The offline copy never shows it,
-              because entering it wipes the lounge's real data. */}
+          {/* Demo entry only exists in a demo build. A lounge's own install never shows
+              it, because entering it wipes the lounge's real data. */}
           {demoAllowed && (
             <>
               <div className="my-4 flex items-center gap-3">

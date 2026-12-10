@@ -6,6 +6,7 @@ import { SessionRepository } from '../repositories/SessionRepository';
 import { SessionService } from './SessionService';
 import { PaymentMethod, Receipt, SessionItem } from '../types';
 import { CustomerService } from './CustomerService';
+import { isDemoBuild } from '../utils/demo';
 
 const SEED_FLAG = 'demo_seed_v4';
 
@@ -22,11 +23,15 @@ const CUSTOMERS = ['أحمد', 'محمد', 'عمر', 'يوسف', 'كريم', 'م
 
 /** Wipes the browser's demo data and seeds it again, so every visitor starts clean. */
 export async function resetDemoData(): Promise<void> {
+  // Seeding empties nine stores. Outside a demo build it must never run, whatever
+  // screen calls it, so this is checked here as well as at every call site.
+  if (!isDemoBuild()) return;
   localStorage.removeItem(SEED_FLAG);
   await seedDemoData();
 }
 
 export async function seedDemoData(): Promise<void> {
+  if (!isDemoBuild()) return;
   if (localStorage.getItem(SEED_FLAG)) return;
 
   // Start from a clean slate so old saved demo data cannot clash

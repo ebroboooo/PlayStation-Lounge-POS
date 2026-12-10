@@ -124,3 +124,15 @@ It works fully offline using IndexedDB and is designed for future cloud scaling.
 ```bash
 npm install
 npm run dev
+```
+
+### Two kinds of build
+
+| Command | What you get |
+| --- | --- |
+| `npm run build` | A real install. First run asks the owner to set the passwords, and nothing is ever wiped. This is what the offline package uses. |
+| `npm run build:demo` | The public demo: sample data, a ten minute visit, and the known `manager` / `manager` login. Never hand this build to a lounge. |
+
+The demo is a build flag (`VITE_DEMO=true` in `.env.demo`, read only in demo mode), not a guess about the address the app happens to be served from, so a client's own deploy can never start in demo mode. `vite.config.ts` stops the build if the flag arrives outside demo mode.
+
+For local work, `npm run dev` is a normal install and `npm run dev:demo` is the demo.

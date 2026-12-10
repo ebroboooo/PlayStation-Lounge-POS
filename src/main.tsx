@@ -4,7 +4,7 @@ import './index.css'
 import App from './App.tsx'
 import { TranslationProvider } from './context/TranslationContext.tsx'
 import { RoleProvider } from './context/RoleContext.tsx'
-import { isDemoHost } from './utils/demo'
+import { isDemoBuild } from './utils/demo'
 import { seedDemoData } from './services/DemoSeed'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { GlobalErrorHost } from './components/ErrorScreen'
@@ -41,7 +41,7 @@ const renderApp = () => createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-if (isDemoHost()) {
+if (isDemoBuild()) {
   seedDemoData().catch((e) => reportError(e, 'demo setup')).finally(renderApp)
 } else {
   renderApp()

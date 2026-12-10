@@ -1,6 +1,6 @@
 import { Room, InventoryItem, SystemSettings } from '../types';
 import { getDefaultSettings } from '../utils/defaults';
-import { isDemoHost, demoEntryMarked } from '../utils/demo';
+import { isDemoBuild } from '../utils/demo';
 
 const DB_NAME = 'Villa30POS';
 const DB_VERSION = 2;
@@ -174,7 +174,7 @@ export class IndexedDBManager {
         { id: 'room-5', name: 'غرفة 5', category: 'VIP', hourlyRate: 100, icon: 'Crown', status: 'Available', color: '#22c55e' },
         { id: 'room-6', name: 'غرفة 6', category: 'Standard', hourlyRate: 30, icon: 'Sofa', status: 'Available', color: '#22c55e' }
       ];
-      if (isDemoHost() || demoEntryMarked()) {
+      if (isDemoBuild()) {
         defaultRooms.forEach((r, i) => { r.name = `غرفة ${i + 1}`; });
         defaultRooms.push(
           { id: 'room-7', name: 'غرفة 7', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },

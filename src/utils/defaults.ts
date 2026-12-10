@@ -1,8 +1,8 @@
 import { SystemSettings } from '../types';
-import { isDemoHost } from './demo';
+import { isDemoBuild } from './demo';
 
 export const getDefaultSettings = (): SystemSettings => {
-  const demo = isDemoHost();
+  const demo = isDemoBuild();
   return {
     businessName: 'LoungeLink POS',
     currency: 'EGP',

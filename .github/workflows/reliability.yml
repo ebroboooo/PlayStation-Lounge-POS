@@ -1,7 +1,7 @@
 name: POS reliability
 on:
   push:
-    branches: [reliability-hardening, commercial-upgrade, main]
+    branches: [reliability-hardening, commercial-upgrade, release-candidate, main]
   pull_request:
     branches: [main]
 permissions:

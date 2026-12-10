@@ -131,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({ onLogout }) => {
               clearSession();
               onLogout();
             }}
-            title={language === 'ar' ? 'خروج' : 'Log out'}
+            data-testid="logout" title={language === 'ar' ? 'خروج' : 'Log out'}
             className="flex items-center gap-1 rounded px-1.5 py-1 text-xs font-semibold text-zinc-400 transition-colors hover:text-white cursor-pointer"
           >
             <LogOut className="h-4 w-4" />

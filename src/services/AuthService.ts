@@ -1,4 +1,5 @@
 import { IndexedDBManager } from '../db/db';
+import { atomic,request } from '../db/atomic';
 import { assertAdmin } from '../context/RoleContext';
 
 export type AuthRole = 'admin' | 'cashier';
@@ -49,10 +50,17 @@ export class AuthService {
   static async isSetUp(role: AuthRole): Promise<boolean> {
     return (await this.getRecord(role)) !== null;
   }
-  static async setPassword(role: AuthRole, password: string): Promise<void> {
+  private static async makeRecord(password:string):Promise<AuthRecord>{
+    if(password.length<MIN_PASSWORD_LENGTH)throw new Error('Password too short');
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const hash = await derive(password, salt, ITER);
-    await IndexedDBManager.put<AuthRecord>('settings', { salt: toHex(salt.buffer), hash, iter: ITER }, KEY[role]);
+    return {salt:toHex(salt.buffer),hash,iter:ITER};
+  }
+  static async setPassword(role:AuthRole,password:string):Promise<void>{await IndexedDBManager.put('settings',await this.makeRecord(password),KEY[role]);}
+  static async setupPasswords(admin:string,cashier:string):Promise<void>{
+    if(admin===cashier)throw new Error('Use different passwords');
+    const [a,c]=await Promise.all([this.makeRecord(admin),this.makeRecord(cashier)]);
+    await atomic(['settings'],async tx=>{const s=tx.objectStore('settings');if(await request(s.get(KEY.admin)))throw new Error('Manager already configured');await request(s.add(a,KEY.admin));await request(s.put(c,KEY.cashier));});
   }
   static async verify(role: AuthRole, password: string): Promise<boolean> {
     const rec = await this.getRecord(role);

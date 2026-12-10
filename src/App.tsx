@@ -23,7 +23,7 @@ import { useDemoClock } from './utils/demoClock';
 
 const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   const { loading, currentShift } = usePOS();
-  const { role, canAccessAuditLogs, canChangeSettings } = useRole();
+  const { role, canAccessAuditLogs, canChangeSettings, canViewRevenue } = useRole();
   const [activeTab, setActiveTab] = useState<string>('rooms');
 
   // Tell the error report which screen the cashier was on.
@@ -59,7 +59,7 @@ const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       case 'rooms':
         return <RoomsView />;
       case 'dashboard':
-        return <DashboardView />;
+        return canViewRevenue ? <DashboardView /> : <RoomsView />;
       case 'counter':
         return <CounterSalesView />;
       case 'inventory':
@@ -124,7 +124,7 @@ function App() {
 
   // The signed-in role is what the whole app reads when it checks permissions.
   useEffect(() => {
-    if (session) setRole(session.role);
+    setRole(session?.role??'cashier');
   }, [session, setRole]);
 
   // A demo that ran out blocks the whole app, login form included, so logging out
@@ -147,7 +147,7 @@ function App() {
     return (
       <LoginScreen
         onLogin={(next) => {
-          writeSession(next);
+          setRole(next.role);writeSession(next);
           setSession(next);
         }}
       />
@@ -158,7 +158,7 @@ function App() {
 
   return (
     <POSProvider>
-      <AppContent onLogout={() => setSession(null)} />
+      <AppContent onLogout={() => {setRole('cashier');setSession(null);}} />
     </POSProvider>
   );
 }

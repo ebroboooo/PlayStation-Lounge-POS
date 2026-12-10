@@ -14,6 +14,7 @@ export interface LoginSession {
 export type LoginError = 'user' | 'password' | 'not_setup' | 'insecure';
 
 const SESSION_KEY = 'loungelink_session';
+let liveSession: LoginSession|null=null;
 export const DEMO_START_KEY = 'loungelink_demo_start';
 export const DEMO_DURATION_MS = 10 * 60 * 1000;
 const DEMO_RESET_AFTER_MS = 24 * 60 * 60 * 1000;
@@ -29,6 +30,7 @@ export const USERS: Record<LoginRole, string> = { admin: 'manager', cashier: 'ca
 export const DEMO_PASSWORD: Record<LoginRole, string> = { admin: 'manager', cashier: 'cashier' };
 
 export const readSession = (): LoginSession | null => {
+  if(!isDemoBuild())return liveSession;
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
@@ -41,10 +43,11 @@ export const readSession = (): LoginSession | null => {
 };
 
 export const writeSession = (session: LoginSession): void => {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  if(isDemoBuild())localStorage.setItem(SESSION_KEY, JSON.stringify(session));else {liveSession=session;localStorage.removeItem(SESSION_KEY);}
 };
 
 export const clearSession = (): void => {
+  liveSession=null;
   localStorage.removeItem(SESSION_KEY);
 };
 

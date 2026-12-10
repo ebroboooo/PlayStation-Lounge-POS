@@ -1,0 +1,42 @@
+name: Windows release package
+on:
+  push:
+    branches: [release-candidate, main]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Assemble clean production package
+        shell: pwsh
+        run: |
+          $info=Get-Content dist/build-info.json | ConvertFrom-Json
+          if($info.demo -ne $false){throw 'Not a production build'}
+          New-Item -ItemType Directory release | Out-Null
+          Copy-Item offline-package/START-POS.bat,offline-package/serve.ps1,offline-package/README.txt release/
+          Copy-Item dist release/app -Recurse
+          Copy-Item docs/RELEASE-CANDIDATE.md release/
+          Compress-Archive -Path release/* -DestinationPath LoungeLink-POS-Windows.zip
+      - name: Verify Windows localhost launcher
+        shell: pwsh
+        run: |
+          $env:LOUNGELINK_NO_BROWSER='1'
+          $p=Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','release/serve.ps1' -PassThru
+          try {
+            for($i=0;$i -lt 30;$i++){try{$r=Invoke-WebRequest http://localhost:8089/build-info.json -UseBasicParsing;if($r.StatusCode -eq 200){break}}catch{};Start-Sleep -Seconds 1}
+            if((($r.Content|ConvertFrom-Json).demo) -ne $false){throw 'Wrong build'}
+            $home=Invoke-WebRequest http://localhost:8089/ -UseBasicParsing
+            if($home.StatusCode -ne 200){throw 'Launcher failed'}
+          } finally {Stop-Process -Id $p.Id -ErrorAction SilentlyContinue}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LoungeLink-POS-Windows
+          path: LoungeLink-POS-Windows.zip

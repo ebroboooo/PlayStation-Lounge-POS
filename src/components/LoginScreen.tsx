@@ -136,7 +136,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
               <button
                 key={r}
                 type="button"
-                onClick={() => pickRole(r)}
+                data-testid={'login-role-'+r} onClick={() => pickRole(r)}
                 className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold transition-colors cursor-pointer ${
                   role === r ? 'bg-purple-600 text-white' : 'text-zinc-400 hover:text-white'
                 }`}
@@ -161,7 +161,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             <div>
               <label className="mb-1 block text-xs font-semibold text-zinc-400">{t.password}</label>
               <input
-                type="password"
+                type="password" data-testid="login-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
@@ -173,7 +173,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             {error && <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-400">{error}</p>}
 
             <button
-              type="submit"
+              type="submit" data-testid="login-submit"
               disabled={busy}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-800 py-3 text-sm font-bold text-white transition-colors hover:bg-zinc-700 disabled:opacity-50 cursor-pointer"
             >

@@ -179,7 +179,7 @@ export const ShiftModal: React.FC<ShiftModalProps> = ({ onClose, required = fals
                 </button>
               )}
               <button
-                type="submit"
+                type="submit" data-testid="shift-submit"
                 className="rounded-xl bg-purple-600 hover:bg-purple-500 text-white px-5 py-2.5 text-xs font-semibold transition-colors flex items-center gap-2"
               >
                 <Sparkles className="h-4 w-4" />

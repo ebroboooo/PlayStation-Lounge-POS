@@ -39,10 +39,7 @@ export class BackupService {
   /** When the lounge last had a copy taken off the device, or null if never. */
   public static async getLastBackupAt(): Promise<number | null> {
     const stored = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0);
-    const backups = await this.getAllBackups();
-    const newest = backups.length ? backups[0].timestamp : 0;
-    const best = Math.max(stored, newest);
-    return best > 0 ? best : null;
+    return Number.isFinite(stored)&&stored>0?stored:null;
   }
 
   /** Counts inside a backup file, so the restore warning can say what will be replaced. */
@@ -161,6 +158,7 @@ export class BackupService {
     const mapping = {rooms:'rooms',sessions:'sessions',inventory:'inventory',receipts:'receipts',auditLogs:'audit_logs',customers:'customers',customerLedger:'customer_ledger'} as const;
     await atomic(['settings',...Object.values(mapping)], async tx => {
       await request(tx.objectStore('settings').put(backupData.settings,'current_settings'));
+      await request(tx.objectStore('settings').put(true,'initial_catalog_v1'));
       for(const [key,storeName] of Object.entries(mapping)){
         const store=tx.objectStore(storeName);await request(store.clear());
         for(const record of backupData[key as keyof typeof mapping] ?? []) await request(store.add(record));

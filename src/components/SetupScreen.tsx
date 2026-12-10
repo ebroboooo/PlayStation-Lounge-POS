@@ -68,8 +68,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({ onDone }) => {
 
     setBusy(true);
     try {
-      await AuthService.setPassword('admin', adminPw);
-      await AuthService.setPassword('cashier', cashierPw);
+      await AuthService.setupPasswords(adminPw,cashierPw);
       onDone();
     } catch (err) {
       setError(err instanceof InsecureContextError ? t.insecure : (err as Error).message);

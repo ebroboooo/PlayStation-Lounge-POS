@@ -156,6 +156,7 @@ export class IndexedDBManager {
 
   // Seeding operation
   public static async initializeSeedData(): Promise<void> {
+    const initialized=await this.get<boolean>('settings','initial_catalog_v1');
     const settings = await this.get<SystemSettings>('settings', 'current_settings');
     if (!settings) {
       // Seed default settings
@@ -166,8 +167,10 @@ export class IndexedDBManager {
     // Rooms and products are seeded on their own emptiness, not on settings:
     // a settings row already exists on a fresh install, which used to leave a
     // brand new lounge with no rooms and no products at all.
+    if(initialized)return;
     const existingRooms = await this.getAll<Room>('rooms');
-    if (existingRooms.length === 0) {
+    const hasHistory=(await this.getAll('receipts')).length>0||(await this.getAll('sessions')).length>0;
+    if (existingRooms.length === 0 && !hasHistory) {
       // Seed default rooms
       const defaultRooms: Room[] = [
         { id: 'room-1', name: 'غرفة 1', category: 'PS5', hourlyRate: 60, icon: 'Gamepad', status: 'Available', color: '#22c55e' },
@@ -190,7 +193,7 @@ export class IndexedDBManager {
     }
 
     const existingInventory = await this.getAll<InventoryItem>('inventory');
-    if (existingInventory.length === 0) {
+    if (existingInventory.length === 0 && !hasHistory) {
       // Seed default inventory items
       const defaultInventory: InventoryItem[] = [
         { id: 'inv-1', nameEnglish: 'Pepsi', nameArabic: 'ببسي', category: 'Cold Drinks', costPrice: 10, sellingPrice: 15, stockQuantity: 100, lowStockThreshold: 15, favoriteItem: true, favoriteOrder: 0 },
@@ -204,8 +207,9 @@ export class IndexedDBManager {
         { id: 'inv-9', nameEnglish: 'Energy Drink', nameArabic: 'مشروب طاقة', category: 'Cold Drinks', costPrice: 20, sellingPrice: 35, stockQuantity: 40, lowStockThreshold: 8, favoriteItem: false, favoriteOrder: 99 }
       ];
       for (const item of defaultInventory) {
-        await this.put('inventory', item);
+        await this.put('inventory', isDemoBuild()?item:{...item,stockQuantity:0});
       }
     }
+    await this.put('settings',true,'initial_catalog_v1');
   }
 }

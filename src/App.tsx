@@ -19,10 +19,11 @@ import { SetupScreen } from './components/SetupScreen';
 import { LoginSession, readSession, writeSession, demoExpiredNow } from './services/LoginService';
 import { AuthService } from './services/AuthService';
 import { isDemoBuild } from './utils/demo';
+import { seedDemoData } from './services/DemoSeed';
 import { useDemoClock } from './utils/demoClock';
 
 const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
-  const { loading, currentShift } = usePOS();
+  const { loading, currentShift, initializationError } = usePOS();
   const { role, canAccessAuditLogs, canChangeSettings } = useRole();
   const [activeTab, setActiveTab] = useState<string>('rooms');
 
@@ -41,6 +42,7 @@ const AppContent: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     }
   }, [role, activeTab, canAccessAuditLogs, canChangeSettings]);
 
+  if(initializationError)return <div className="min-h-screen grid place-items-center bg-zinc-950 text-white p-6"><div role="alert" className="max-w-md space-y-3"><h1 className="text-xl font-bold">Database unavailable / قاعدة البيانات غير متاحة</h1><p>{initializationError}</p><p>Do not clear browser data. / لا تحذف بيانات المتصفح.</p><button onClick={()=>window.location.reload()} className="rounded bg-purple-600 p-3">Reload / إعادة التحميل</button></div></div>;
   if (loading) {
     return (
       <div className="flex h-screen w-screen flex-col items-center justify-center bg-zinc-950 text-white gap-4">
@@ -112,8 +114,10 @@ function App() {
   // The hosted demo skips this and uses its own known login.
   useEffect(() => {
     if (isDemoBuild()) {
-      setNeedsSetup(false);
-      return;
+      let alive=true;
+      if(readSession())seedDemoData().then(()=>{if(alive)setNeedsSetup(false);}).catch(e=>{console.error('Demo recovery',e);if(alive){setSession(null);setNeedsSetup(false);}});
+      else setNeedsSetup(false);
+      return ()=>{alive=false;};
     }
     let alive = true;
     AuthService.isSetUp('admin')

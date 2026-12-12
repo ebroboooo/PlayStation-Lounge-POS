@@ -30,7 +30,12 @@ export async function resetDemoData(): Promise<void> {
   await seedDemoData();
 }
 
-export async function seedDemoData(): Promise<void> {
+let pending: Promise<void> | null = null;
+export function seedDemoData(): Promise<void> {
+  if(!pending) pending=prepareDemo().finally(()=>{pending=null;});
+  return pending;
+}
+async function prepareDemo(): Promise<void> {
   if (!isDemoBuild()) return;
   if (localStorage.getItem(SEED_FLAG)) return;
 
@@ -117,7 +122,9 @@ export async function seedDemoData(): Promise<void> {
   receipts.forEach((r, i) => {
     r.receiptNumber = `LL-${year}-${String(i + 1).padStart(6, '0')}`;
   });
-  for (const r of receipts) await ReceiptRepository.save(r);
+  // One transaction rather than hundreds of separate durable commits on mobile Safari.
+  const db=await IndexedDBManager.getDB();
+  await new Promise<void>((resolve,reject)=>{const tx=db.transaction('receipts','readwrite');tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error??new Error('Demo receipt transaction aborted'));const store=tx.objectStore('receipts');for(const r of receipts)store.put(r);});
 
   // Live sessions
   const live: { room: string; who: string; mins: number; limit?: number; items: [string, number][] }[] = [

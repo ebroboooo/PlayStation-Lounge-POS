@@ -1,5 +1,5 @@
 // Builds the copy-paste error report shown on the crash screen. Works fully offline.
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.1';
 
 let currentScreen = 'rooms';
 const recentActions: string[] = [];
@@ -81,7 +81,10 @@ export const buildReport = (c: CapturedError): string => {
     '',
     `Page: ${window.location.pathname}${window.location.hash}`,
     `Language: ${document.documentElement.lang || '-'}`,
-    `Browser: ${navigator.userAgent}`
+    `Browser: ${navigator.userAgent}`,
+    `Online: ${navigator.onLine}`,
+    `Secure context: ${window.isSecureContext}`,
+    `Service worker: ${navigator.serviceWorker?.controller?.scriptURL || 'none'}`
   ].join('\n');
 };
 

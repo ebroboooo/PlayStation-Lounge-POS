@@ -1,4 +1,4 @@
-const CACHE_NAME = 'loungelink-v3';
+const CACHE_NAME = 'loungelink-v4-' + self.registration.scope;
 const BASE = self.registration.scope;
 const ASSETS = [BASE, BASE + 'index.html', BASE + 'logo.svg', BASE + 'manifest.json'];
 
@@ -10,7 +10,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : undefined)))
+      Promise.all(keys.map((key) => (key.startsWith('loungelink-v4-') && key.endsWith(BASE) && key !== CACHE_NAME ? caches.delete(key) : undefined)))
     )
   );
   self.clients.claim();
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (e) => {
         return response;
       })
       .catch(() =>
-        caches.match(e.request).then((hit) => hit || (e.request.mode === 'navigate' ? caches.match(BASE) : undefined))
+        caches.match(e.request).then((hit) => hit || (e.request.mode === 'navigate' ? caches.match(BASE).then(home=>home||new Response('Offline',{status:503})) : new Response('Offline',{status:503})))
       )
   );
 });

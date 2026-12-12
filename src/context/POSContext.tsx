@@ -36,6 +36,7 @@ interface POSContextType {
   activeSessions: { [roomId: string]: Session };
   currentShift: ShiftState | null;
   loading: boolean;
+  initializationError: string|null;
   
   // Shift Operations
   openShift: (openingCash: number) => Promise<void>;
@@ -100,6 +101,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeSessions, setActiveSessions] = useState<{ [roomId: string]: Session }>({});
   const [currentShift, setCurrentShift] = useState<ShiftState | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [initializationError,setInitializationError]=useState<string|null>(null);
 
   // Initialize DB and load data
   useEffect(() => {
@@ -149,6 +151,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setLoading(false);
       } catch (err) {
         console.error('Failed to initialize database', err);
+        setInitializationError(err instanceof Error?err.message:String(err));
         setLoading(false);
       }
     };
@@ -534,6 +537,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activeSessions,
         currentShift,
         loading,
+        initializationError,
         openShift,
         closeShift,
         startSession,

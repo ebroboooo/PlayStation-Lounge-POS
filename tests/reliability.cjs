@@ -73,3 +73,15 @@ test('counter sales are idempotent, rollback stock on failure, preserve gaming s
   const all=await db.getAll('receipts'), entries=await db.getAll('customer_ledger');const stats=await R.getStatisticsReport();assert.equal(stats.sessionCount,all.filter(r=>r.kind!=='counter').length);
   const z=buildZReport(all,100,new Date(),entries,Date.now()-3600000);assert.equal(z.sessionCount,stats.sessionCount);assert.equal(z.customerCollections,20);assert.equal(z.expectedCash,100+z.cash+20);assert.equal(z.grossMargin,z.totalSales-all.reduce((sum,r)=>sum+r.items.reduce((c,i)=>c+i.costPrice*i.quantity,0),0));
 });
+
+test('public demo expires at ten minutes and becomes restartable at twenty-four hours', () => {
+  const { demoWindowAt } = require('../src/utils/demoClock.ts');
+  const start = 1_000_000;
+  const phase = (elapsed, enabled = true) => demoWindowAt(start, start + elapsed, enabled);
+  assert.deepEqual(phase(0), { remainingMs: 600_000, expired: false, restartRequired: false });
+  assert.deepEqual(phase(599_999), { remainingMs: 1, expired: false, restartRequired: false });
+  assert.deepEqual(phase(600_000), { remainingMs: 0, expired: true, restartRequired: false });
+  assert.deepEqual(phase(86_399_999), { remainingMs: 0, expired: true, restartRequired: false });
+  assert.deepEqual(phase(86_400_000), { remainingMs: 0, expired: false, restartRequired: true });
+  assert.deepEqual(phase(86_400_001, false), { remainingMs: 0, expired: false, restartRequired: false });
+});

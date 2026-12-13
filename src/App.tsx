@@ -16,7 +16,7 @@ import { trackScreen } from './utils/errorReport';
 import { LoginScreen } from './components/LoginScreen';
 import { DemoExpiredScreen } from './components/DemoExpiredScreen';
 import { SetupScreen } from './components/SetupScreen';
-import { LoginSession, readSession, writeSession, demoExpiredNow } from './services/LoginService';
+import { LoginSession, readSession, writeSession } from './services/LoginService';
 import { AuthService } from './services/AuthService';
 import { isDemoBuild } from './utils/demo';
 import { seedDemoData } from './services/DemoSeed';
@@ -133,7 +133,7 @@ function App() {
 
   // A demo that ran out blocks the whole app, login form included, so logging out
   // and back in with the printed credentials cannot unlock it again.
-  if (demoExpiredNow()) return <DemoExpiredScreen />;
+  if (clock.expired) return <DemoExpiredScreen />;
 
   if (needsSetup === null) {
     return (
@@ -147,7 +147,9 @@ function App() {
     return <SetupScreen onDone={() => setNeedsSetup(false)} />;
   }
 
-  if (!session) {
+  // At the end of the cooldown, do not revive the previous demo session. The
+  // visitor starts a fresh timed run by explicitly entering the public demo.
+  if (!session || clock.restartRequired) {
     return (
       <LoginScreen
         onLogin={(next) => {
@@ -157,8 +159,6 @@ function App() {
       />
     );
   }
-
-  if (clock.expired) return <DemoExpiredScreen />;
 
   return (
     <POSProvider>

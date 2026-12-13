@@ -16,7 +16,7 @@ export type LoginError = 'user' | 'password' | 'not_setup' | 'insecure';
 const SESSION_KEY = 'loungelink_session';
 export const DEMO_START_KEY = 'loungelink_demo_start';
 export const DEMO_DURATION_MS = 10 * 60 * 1000;
-const DEMO_RESET_AFTER_MS = 24 * 60 * 60 * 1000;
+export const DEMO_RESET_AFTER_MS = 24 * 60 * 60 * 1000;
 
 /** Usernames are fixed and public. The passwords are the owner's own, set on first run. */
 export const USERS: Record<LoginRole, string> = { admin: 'manager', cashier: 'cashier' };
@@ -64,18 +64,6 @@ export const readDemoStart = (): number => Number(localStorage.getItem(DEMO_STAR
 
 export const resetDemoClock = (): void => {
   localStorage.removeItem(DEMO_START_KEY);
-};
-
-/**
- * True while a started demo is over its 10 minutes and still inside the 24 hour
- * window. Used to shut the whole app (login included) until the window passes.
- */
-export const demoExpiredNow = (): boolean => {
-  if (!demoLimitApplies()) return false;
-  const start = readDemoStart();
-  if (!start) return false;
-  const elapsed = Date.now() - start;
-  return elapsed >= DEMO_DURATION_MS && elapsed < DEMO_RESET_AFTER_MS;
 };
 
 /**

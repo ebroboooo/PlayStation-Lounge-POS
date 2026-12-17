@@ -10,6 +10,22 @@ import { isDemoBuild } from '../utils/demo';
 
 const SEED_FLAG = 'demo_seed_v4';
 
+// A demo that lives forever goes stale: the trial sends every visitor back after ten
+// minutes, so the next visit lands on sessions started days ago and shows impossible
+// timers. Seed again once the data is old enough, once the browser holds no rooms, or
+// once a session has been "running" for longer than any real shift.
+const SEED_MAX_AGE_MS = 30 * 60 * 1000;
+const STALE_SESSION_MS = 12 * 60 * 60 * 1000;
+
+async function seedIsStale(): Promise<boolean> {
+  const seededAt = Number(localStorage.getItem(SEED_FLAG) || 0);
+  if (!Number.isFinite(seededAt) || seededAt <= 0) return true;
+  if (Date.now() - seededAt > SEED_MAX_AGE_MS) return true;
+  if ((await RoomRepository.getAll()).length === 0) return true;
+  const sessions = await SessionRepository.getAll();
+  return sessions.some((s) => s.status !== 'completed' && Date.now() - s.startTime > STALE_SESSION_MS);
+}
+
 // Small deterministic random generator so the demo always looks the same
 const makeRandom = (seed: number) => () => {
   seed |= 0;
@@ -37,7 +53,7 @@ export function seedDemoData(): Promise<void> {
 }
 async function prepareDemo(): Promise<void> {
   if (!isDemoBuild()) return;
-  if (localStorage.getItem(SEED_FLAG)) return;
+  if (!(await seedIsStale())) return;
 
   // Start from a clean slate so old saved demo data cannot clash
   for (const store of ['settings', 'rooms', 'sessions', 'inventory', 'receipts', 'audit_logs', 'backups', 'customers', 'customer_ledger']) {
@@ -167,5 +183,5 @@ async function prepareDemo(): Promise<void> {
   // Shift already open since the morning
   const openTime = Math.max(startOfToday.getTime() + 10 * 3600000, now - 9 * 3600000);
   localStorage.setItem('v30_pos_shift', JSON.stringify({ isOpen: true, openingCash: 500, openTime: Math.min(openTime, now - 60 * minute) }));
-  localStorage.setItem(SEED_FLAG, '1');
+  localStorage.setItem(SEED_FLAG, String(Date.now()));
 }
